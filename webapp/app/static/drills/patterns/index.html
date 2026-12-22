@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>فعل pattern drill</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../drills.css">
+  <meta name="theme-color" content="#2f6f62">
+</head>
+<body>
+  <header>
+    <h1><a class="home-link" href="/drills" aria-label="All drills">‹ Drills</a><span lang="ar">فعل</span> pattern drill</h1>
+    <nav>
+      <button class="tab active" data-view="type">Type the pattern</button>
+      <button class="tab" data-view="choose">Pick the definition</button>
+      <button class="tab" data-view="match">Root families</button>
+      <button class="tab" data-view="terms">Grammar terms</button>
+      <button class="tab" data-view="progress">Progress</button>
+    </nav>
+  </header>
+
+  <section id="filter" aria-label="Which patterns">
+    <button class="chip" data-kind="all">All</button>
+    <button class="chip" data-kind="verb">Verbs</button>
+    <button class="chip" data-kind="noun">Nouns &amp; adjectives</button>
+  </section>
+
+  <div id="learning" class="learning" hidden>
+    <span id="learning-text"></span>
+    <button type="button" id="unlock-more" class="secondary small"></button>
+  </div>
+
+  <!-- A new pattern or root, shown once before it's first asked -->
+  <section id="intro" hidden>
+    <article>
+      <div class="meta"><span class="pill new">New</span><span id="i-kind" class="pill"></span></div>
+      <p id="i-big" class="pattern" lang="ar" dir="rtl"></p>
+      <h2 id="i-label"></h2>
+      <p id="i-text" class="definition"></p>
+      <p id="i-examples" class="examples" lang="ar"></p>
+      <table id="i-words" class="words" hidden></table>
+      <button type="button" id="i-start">Got it, quiz me ⏎</button>
+    </article>
+  </section>
+
+  <!-- Drill 1: definition → type the pattern -->
+  <main id="type" class="view">
+    <article>
+      <div class="meta"><span id="t-kind" class="pill"></span><span id="t-practice" class="pill practice" hidden>extra practice</span></div>
+      <h2 id="t-label"></h2>
+      <p id="t-definition" class="definition"></p>
+      <p id="t-count" class="count"></p>
+      <form id="t-form" autocomplete="off">
+        <input id="t-answer" lang="ar" dir="rtl" placeholder="فَعَل، فِعِل…" spellcheck="false" autocomplete="off">
+        <button type="submit" id="t-check">Check</button>
+        <button type="button" id="kbd-toggle" class="secondary" title="On-screen keyboard">⌨ عربي</button>
+      </form>
+      <div id="keyboard" lang="ar" dir="rtl"></div>
+      <div id="t-feedback" class="feedback" hidden>
+        <p id="t-verdict"></p>
+        <p class="examples"><span class="muted">e.g.</span> <span id="t-examples" lang="ar"></span></p>
+        <button type="button" class="next">Next ⏎</button>
+      </div>
+    </article>
+    <p id="t-status" class="muted"></p>
+  </main>
+
+  <!-- Drill 2: pattern → pick the definition -->
+  <main id="choose" class="view" hidden>
+    <article>
+      <div class="meta"><span id="c-kind" class="pill"></span><span id="c-practice" class="pill practice" hidden>extra practice</span></div>
+      <p id="c-pattern" class="pattern" lang="ar" dir="rtl"></p>
+      <ol id="c-options" class="options"></ol>
+      <div id="c-feedback" class="feedback" hidden>
+        <p id="c-verdict"></p>
+        <p class="examples"><span class="muted">e.g.</span> <span id="c-examples" lang="ar"></span></p>
+        <button type="button" class="next">Next ⏎</button>
+      </div>
+    </article>
+    <p id="c-status" class="muted"></p>
+  </main>
+
+  <!-- Drill 3: a root's words ↔ their English -->
+  <main id="match" class="view" hidden>
+    <article>
+      <div class="meta"><span class="pill">Root</span><span id="m-practice" class="pill practice" hidden>extra practice</span></div>
+      <p id="m-root" class="pattern" lang="ar" dir="rtl"></p>
+      <p id="m-note" class="muted center"></p>
+      <p class="muted center">Match each word to its meaning: click one on each side.</p>
+      <div class="pairs">
+        <ul id="m-arabic" class="tiles" lang="ar" dir="rtl"></ul>
+        <ul id="m-english" class="tiles"></ul>
+      </div>
+      <div id="m-feedback" class="feedback" hidden>
+        <p id="m-verdict"></p>
+        <button type="button" class="next">Next ⏎</button>
+      </div>
+    </article>
+    <p id="m-status" class="muted"></p>
+  </main>
+
+  <!-- Drill 4: grammar terms, both directions -->
+  <main id="terms" class="view" hidden>
+    <article>
+      <div class="meta"><span id="g-dir" class="pill"></span><span id="g-practice" class="pill practice" hidden>extra practice</span></div>
+      <p id="g-prompt" class="pattern"></p>
+      <ol id="g-options" class="options"></ol>
+      <div id="g-feedback" class="feedback" hidden>
+        <p id="g-verdict"></p>
+        <p id="g-explain" class="definition"></p>
+        <button type="button" class="next">Next ⏎</button>
+      </div>
+    </article>
+    <p id="g-status" class="muted"></p>
+  </main>
+
+  <main id="progress" class="view" hidden>
+    <p class="muted">Darker = remembered longer (box 0–5). Numbers are right / seen. Each drill is tracked separately.</p>
+    <table id="p-table"></table>
+    <h2>Root families</h2>
+    <p class="muted">A round counts as right when every pair is matched with no mistakes.</p>
+    <table id="p-roots" class="ptable"></table>
+    <h2>Grammar terms</h2>
+    <table id="p-terms" class="ptable"></table>
+    <button type="button" id="reset" class="secondary">Reset progress</button>
+  </main>
+
+  <script src="patterns.js"></script>
+  <script src="roots.js"></script>
+  <script src="terms.js"></script>
+  <script src="core.js"></script>
+  <script src="../sync.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
