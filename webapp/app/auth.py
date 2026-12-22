@@ -34,7 +34,9 @@ def _get_db():
 
 
 @router.get("/google")
-async def login_via_google(request: Request):
+async def login_via_google(request: Request, next: str | None = None):
+    if next and next.startswith("/") and not next.startswith("//") and "\\" not in next:
+        request.session["login_next"] = next
     redirect_uri = request.url_for("auth_google_callback")
     return await oauth.google.authorize_redirect(request, redirect_uri)
 
@@ -71,7 +73,7 @@ async def auth_google_callback(request: Request, db: Session = Depends(_get_db))
     db.refresh(user)
 
     request.session["user_id"] = user.id
-    return RedirectResponse("/")
+    return RedirectResponse(request.session.pop("login_next", None) or "/")
 
 
 @router.post("/dev-login")

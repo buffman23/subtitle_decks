@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Drills — Subtitle Decks{% endblock %}
+{% block content %}
+<div id="drills-page" class="container mt-4 mb-5" style="max-width:760px">
+  <h2>Arabic drills</h2>
+  {% if user %}
+  <p class="text-muted">Signed in as {{ user.email }}. Your progress is saved to your account, so it carries on from any device.</p>
+  {% else %}
+  <div class="alert alert-light border d-flex flex-wrap align-items-center gap-2">
+    <span class="flex-grow-1">The drills work without an account, but progress then stays on that one device. Sign in to keep it on your phone and your computer.</span>
+    <a href="/auth/google?next=/drills" class="btn btn-outline-dark btn-sm"><i class="bi bi-google me-1"></i>Sign in with Google</a>
+  </div>
+  {% endif %}
+
+  <div class="row g-3 mt-1">
+    {% for name, d in drills.items() %}
+    <div class="col-sm-6">
+      <a href="/drills/{{ name }}/" class="card h-100 text-decoration-none text-reset drill-card">
+        <div class="card-body">
+          <h5 class="card-title">{{ d.title }}</h5>
+          <p class="card-text text-muted small mb-0">{{ d.text }}</p>
+        </div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+
+  <p class="text-muted small mt-3">On a phone, use your browser's <em>Add to Home Screen</em> to open a drill like an app.</p>
+
+  {% if user %}
+  <h5 class="mt-5">API tokens</h5>
+  <p class="text-muted small">
+    A token lets a program use the drills as you: the conjugation drill's Claude connector (MCP server) uses
+    one to add verbs and sentences. Set it as <code>DRILL_API_TOKEN</code> where the connector runs. It's shown
+    only once; delete it here if it leaks.
+  </p>
+  <div id="token-new" class="alert alert-success d-none">
+    <div class="small mb-1">Your new token (copy it now):</div>
+    <code id="token-value" class="user-select-all" style="word-break:break-all"></code>
+  </div>
+  <ul id="token-list" class="list-group mb-2"></ul>
+  <button id="token-create" class="btn btn-sm btn-outline-primary"><i class="bi bi-key me-1"></i>Create a token</button>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if user %}
+<script>
+(function () {
+  var list = document.getElementById("token-list");
+  function when(s) { return s ? new Date(s).toLocaleDateString() : "never"; }
+  function load() {
+    fetch("/api/drills/tokens").then(function (r) { return r.json(); }).then(function (rows) {
+      list.innerHTML = "";
+      if (!rows.length) { list.innerHTML = '<li class="list-group-item text-muted small">No tokens yet.</li>'; return; }
+      rows.forEach(function (t) {
+        var li = document.createElement("li");
+        li.className = "list-group-item d-flex align-items-center gap-2 small";
+        var label = document.createElement("span");
+        label.className = "flex-grow-1";
+        label.textContent = t.name + " · created " + when(t.created_at) + " · last used " + when(t.last_used_at);
+        var del = document.createElement("button");
+        del.className = "btn btn-sm btn-outline-danger";
+        del.textContent = "Delete";
+        del.onclick = function () {
+          if (!confirm("Delete this token? Programs using it will stop working.")) return;
+          fetch("/api/drills/tokens/" + t.id, { method: "DELETE" }).then(load);
+        };
+        li.append(label, del);
+        list.appendChild(li);
+      });
+    });
+  }
+  document.getElementById("token-create").onclick = function () {
+    fetch("/api/drills/tokens", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Conjugation drill MCP" }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        document.getElementById("token-value").textContent = r.token;
+        document.getElementById("token-new").classList.remove("d-none");
+        load();
+      });
+  };
+  load();
+})();
+</script>
+{% endif %}
+{% endblock %}

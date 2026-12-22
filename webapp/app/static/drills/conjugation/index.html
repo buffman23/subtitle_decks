@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conjugation drill</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../drills.css">
+  <meta name="theme-color" content="#2f6f62">
+</head>
+<body>
+  <header>
+    <h1><a class="home-link" href="/drills" aria-label="All drills">‹ Drills</a>Conjugation drill</h1>
+    <nav>
+      <button class="tab active" data-view="drill">Drill</button>
+      <button class="tab" data-view="stats">Progress</button>
+    </nav>
+  </header>
+
+  <section id="verbs" aria-label="Verbs to drill"></section>
+  <section id="kinds" aria-label="What to drill">
+    <button class="chip" data-kind="plain">Plain forms</button>
+    <button class="chip" data-kind="objects">With objects (ـها، ـلي…)</button>
+    <button class="chip" data-kind="all">Both</button>
+  </section>
+
+  <main id="drill" class="view">
+    <div id="empty" hidden>
+      <p>No sentences to drill yet.</p>
+      <p id="empty-signin" hidden><a href="/auth/google?next=/drills/conjugation/">Sign in with Google</a> to drill the verbs and sentences saved to your account.</p>
+      <p class="muted">Ask Claude to add a verb and some fill-in-the-blank sentences, for example: “add جه to the conjugation drill”.</p>
+      <p id="empty-objects" class="muted" hidden>None of these verbs has sentences with object pronouns yet. Ask Claude, for example: “add object practice for حَبّ”.</p>
+    </div>
+
+    <article id="card" hidden>
+      <div class="meta">
+        <span id="verb-lemma" class="lemma" lang="ar" dir="rtl"></span>
+        <span id="verb-gloss" class="muted"></span>
+        <span id="tense" class="pill"></span>
+        <span id="person" class="pill person" lang="ar" dir="rtl"></span>
+        <span id="object" class="pill object" hidden></span>
+        <span id="practice" class="pill practice" hidden>extra practice</span>
+      </div>
+      <p id="english" class="english"></p>
+      <p id="build" class="build" lang="ar" dir="rtl" hidden></p>
+      <p id="sentence" class="sentence" lang="ar" dir="rtl"></p>
+
+      <form id="answer-form" autocomplete="off">
+        <input id="answer" lang="ar" dir="rtl" placeholder="اكتب الفعل" spellcheck="false" autocomplete="off">
+        <button type="submit" id="check">Check</button>
+        <button type="button" id="kbd-toggle" class="secondary" title="On-screen Arabic keyboard">⌨ عربي</button>
+      </form>
+      <div id="keyboard" hidden lang="ar" dir="rtl"></div>
+
+      <div id="feedback" hidden>
+        <p id="verdict"></p>
+        <table id="table" lang="ar" dir="rtl"></table>
+        <p id="notes" class="muted"></p>
+        <button id="next" type="button">Next ⏎</button>
+      </div>
+    </article>
+    <p id="status" class="muted"></p>
+  </main>
+
+  <main id="stats" class="view" hidden></main>
+
+  <script src="engine.js"></script>
+  <script src="../sync.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

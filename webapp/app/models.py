@@ -50,6 +50,8 @@ class User(Base):
         cascade="all, delete-orphan",
     )
     card_drafts: Mapped[list["CardDraft"]] = relationship(cascade="all, delete-orphan")
+    drill_states: Mapped[list["DrillState"]] = relationship(cascade="all, delete-orphan")
+    api_tokens: Mapped[list["ApiToken"]] = relationship(cascade="all, delete-orphan")
 
 
 class IgnoreListEntry(Base):
@@ -155,3 +157,32 @@ class CardDraft(Base):
     current_step: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     cards: Mapped[dict] = mapped_column(JSON, default=dict)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class DrillState(Base):
+    """One saved JSON document per user and drill key, e.g. "patterns" (the pattern drill's progress),
+    "conjugation-content" (verbs + sentences) or "conjugation-progress". Progress documents are merged on
+    save so several devices can practise without overwriting each other; content documents are replaced,
+    guarded by ``version`` (see routers/api_drills.py)."""
+    __tablename__ = "drill_states"
+    __table_args__ = (UniqueConstraint("user_id", "key"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), index=True)
+    key: Mapped[str] = mapped_column(String)
+    state: Mapped[dict] = mapped_column(JSON)
+    version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class ApiToken(Base):
+    """A personal token for scripts (the conjugation drill's MCP server) to use the drills API as this user.
+    Only the SHA-256 of the token is stored; the token itself is shown once, when created."""
+    __tablename__ = "api_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), index=True)
+    name: Mapped[str] = mapped_column(String)
+    token_hash: Mapped[str] = mapped_column(String, unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
