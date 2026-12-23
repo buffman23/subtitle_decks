@@ -81,6 +81,16 @@ describe("norm and checking", () => {
     assert.ok(!C.checkTyped("مَفْعَل مَفْعِل", place, PATTERNS).correct);
     assert.ok(!C.checkTyped("مِفْعَل مِفْعال", byId("noun-instrument-noun"), PATTERNS).correct);
   });
+  test("the headline never says every form is right on a wrong answer", () => {
+    const say = (answer, id) => C.verdictText(C.checkTyped(answer, byId(id), PATTERNS));
+    const faeel = PATTERNS.find((e) => e.patterns.includes("فَعِيل") && e.patterns.includes("فِعِيل")).id;
+    assert.equal(say("فَعِيل فَعِيلة", faeel), "✗ 1 of 2 right."); // the optional feminine isn't counted
+    assert.equal(say("فَعِيل فِعِيل", faeel), "✓ All 2 right.");
+    assert.equal(say("فَعِيل فِعِيل فَعِيلة", faeel), "✓ All 2 right.");
+    assert.equal(say("فَعِيل فِعِيل فاعِل", faeel), "✗ You got all 2 forms, but also wrote 1 that doesn't belong.");
+    assert.equal(say("فاعِلة", "noun-active-participle"), "✗ 0 of 1 right.");
+    assert.equal(say("فاعِل", "noun-active-participle"), "✓ Right.");
+  });
   test("every feminine variant is one of its entry's patterns and ends in ة", () => {
     for (const e of PATTERNS)
       for (const f of e.feminine || []) {

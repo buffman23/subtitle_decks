@@ -252,15 +252,13 @@
     $("t-definition").innerHTML = e.definition;
     $("t-label").textContent = e.label;
     var verdict = $("t-verdict");
-    var found = r.typed.filter(function (m) { return m.ok; }).length;
     verdict.replaceChildren(
-      el("span", { class: r.correct ? "good-text" : "bad-text" },
-        r.correct ? (r.expected.length === 1 ? "✓ Right. " : "✓ All " + r.expected.length + " right. ") : "✗ " + found + " of " + r.expected.length + " right. "),
+      el("span", { class: r.correct ? "good-text" : "bad-text" }, C.verdictText(r) + " "),
       el("span", {}, r.expected.length > 1 ? "The forms: " : "It's "),
       el("span", { class: "ar", lang: "ar", dir: "rtl" }, r.expected.join("  ·  ")),
     );
     if (r.optional.length)
-      verdict.append(el("br"), el("span", { class: "muted" }, "Feminine (optional): "), el("span", { class: "ar", lang: "ar", dir: "rtl" }, r.optional.join("  ·  ")));
+      verdict.append(el("br"), el("span", { class: "muted" }, "Feminine (optional, not counted): "), el("span", { class: "ar", lang: "ar", dir: "rtl" }, r.optional.join("  ·  ")));
     if (!r.correct) {
       // Each typed form, green if it's one of them, red if not; then what was left out.
       var mine = el("span", { class: "ar", lang: "ar", dir: "rtl" });
