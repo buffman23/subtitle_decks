@@ -9,6 +9,7 @@ const ENTRIES: Record<string, { src: string; out: string }> = {
   main:  { src: 'src/main.ts',  out: 'app.js' },    // index.html (+ /demo)
   cards: { src: 'src/cards.ts', out: 'cards.js' },  // cards.html (card wizard)
   study: { src: 'src/study.ts', out: 'study.js' },  // study.html
+  dictionary: { src: 'src/dictionaryPage.ts', out: 'dictionary.js' },  // dictionary.html
 };
 const entry = ENTRIES[process.env['ENTRY'] ?? 'main'];
 if (!entry) throw new Error(`Unknown ENTRY: ${process.env['ENTRY']}`);

@@ -63,3 +63,19 @@ def current_github_url() -> str:
 
 
 templates.env.globals["github_url"] = current_github_url
+
+
+def dictionary_allowed(user) -> bool:
+    """Whether the navbar shows the Dictionary link: whitelisted users and admins (read per render)."""
+    if user is None:
+        return False
+    from app.services.dictionary_access import can_use_dictionary
+
+    db = SessionLocal()
+    try:
+        return can_use_dictionary(db, user)
+    finally:
+        db.close()
+
+
+templates.env.globals["dictionary_allowed"] = dictionary_allowed

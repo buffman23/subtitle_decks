@@ -1,0 +1,90 @@
+{% extends "admin/layout.html" %}
+{% block admin_content %}
+<h3 class="mb-1">Dictionary</h3>
+<p class="text-muted">Only the people on this list (and admins) see the Dictionary link and can open <a href="/dictionary">/dictionary</a>.
+  Everyone else gets "not found". Add people by their Google sign-in email; they can be added before they first sign in.</p>
+
+<div id="dictionary-status" class="mb-4 small">
+  {% for key, label in [('dictionary', 'Dictionary data'), ('sounds_ar', 'Arabic recordings'), ('sounds_en', 'English recordings')] %}
+    {% if installed[key] %}
+      <span class="badge text-bg-success me-1"><i class="bi bi-check-lg"></i> {{ label }}</span>
+    {% else %}
+      <span class="badge text-bg-warning me-1"><i class="bi bi-exclamation-triangle"></i> {{ label }} not installed</span>
+    {% endif %}
+  {% endfor %}
+</div>
+
+<div class="card mb-3" style="max-width: 44rem">
+  <div class="card-body">
+    <form id="access-form" class="row g-2 align-items-end">
+      <div class="col-sm-6">
+        <label for="access-email" class="form-label small fw-semibold mb-1">Email</label>
+        <input type="email" class="form-control" id="access-email" required placeholder="name@gmail.com">
+      </div>
+      <div class="col-sm-4">
+        <label for="access-note" class="form-label small fw-semibold mb-1">Note <span class="text-muted fw-normal">(optional)</span></label>
+        <input type="text" class="form-control" id="access-note" maxlength="200" placeholder="who they are">
+      </div>
+      <div class="col-sm-2 d-grid">
+        <button type="submit" class="btn btn-primary" id="access-add">Add</button>
+      </div>
+    </form>
+    <div id="access-status" class="small mt-2"></div>
+  </div>
+</div>
+
+<div class="table-responsive" style="max-width: 44rem">
+  <table class="table align-middle">
+    <thead><tr><th>Email</th><th>Note</th><th>Added</th><th></th></tr></thead>
+    <tbody id="access-tbody"><tr><td colspan="4" class="text-muted">Loading…</td></tr></tbody>
+  </table>
+</div>
+{% endblock %}
+{% block admin_scripts %}
+<script>
+(() => {
+  const tbody = document.getElementById("access-tbody");
+  const status = document.getElementById("access-status");
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const say = (text, ok) => { status.textContent = text; status.className = "small mt-2 " + (ok ? "text-success" : "text-danger"); };
+
+  async function refresh() {
+    const res = await fetch("/api/admin/dictionary-access");
+    if (!res.ok) { tbody.innerHTML = `<tr><td colspan="4" class="text-danger">Couldn't load the list (${res.status}).</td></tr>`; return; }
+    const rows = await res.json();
+    tbody.innerHTML = rows.length ? rows.map((r) => `
+      <tr>
+        <td>${esc(r.email)}${r.has_account ? "" : ' <span class="badge text-bg-light border fw-normal" title="Hasn\'t signed in yet">no account yet</span>'}</td>
+        <td class="small">${esc(r.note)}</td>
+        <td class="small text-muted" title="by ${esc(r.added_by)}">${r.added_at ? new Date(r.added_at).toLocaleDateString() : ""}</td>
+        <td class="text-end"><button class="btn btn-sm btn-outline-danger" data-remove="${r.id}" data-email="${esc(r.email)}">Remove</button></td>
+      </tr>`).join("") : '<tr><td colspan="4" class="text-muted">Nobody yet. Admins always have access.</td></tr>';
+  }
+
+  document.getElementById("access-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const email = document.getElementById("access-email");
+    const note = document.getElementById("access-note");
+    const res = await fetch("/api/admin/dictionary-access", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.value, note: note.value }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) { say(typeof body.detail === "string" ? body.detail : "Couldn't add that email.", false); return; }
+    say(`Added ${body.email}.`, true);
+    email.value = ""; note.value = "";
+    refresh();
+  });
+
+  tbody.addEventListener("click", async (ev) => {
+    const button = ev.target.closest("[data-remove]");
+    if (!button || !confirm(`Remove ${button.dataset.email} from the dictionary list?`)) return;
+    const res = await fetch(`/api/admin/dictionary-access/${button.dataset.remove}`, { method: "DELETE" });
+    if (res.ok || res.status === 404) { say(`Removed ${button.dataset.email}.`, true); refresh(); }
+    else say("Couldn't remove it.", false);
+  });
+
+  refresh();
+})();
+</script>
+{% endblock %}

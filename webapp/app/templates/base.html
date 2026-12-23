@@ -19,6 +19,9 @@
     <a href="/study" class="text-white text-decoration-none">Study</a>
     {% endif %}
     <a href="/drills" class="text-white text-decoration-none">Drills</a>
+    {% if dictionary_allowed(user) %}
+    <a href="/dictionary" class="text-white text-decoration-none">Dictionary</a>
+    {% endif %}
     <a href="/demo" class="text-white text-decoration-none">Demo</a>
     <a href="/about" class="text-white text-decoration-none">About</a>
     {% set gh_url = github_url() %}

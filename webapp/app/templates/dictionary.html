@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Dictionary — Subtitle Decks{% endblock %}
+{% block content %}
+<style>
+  #dictionary-app .ar { font-family: "Noto Naskh Arabic", "Amiri", "Segoe UI", serif; direction: rtl; unicode-bidi: isolate; }
+  #dictionary-app .dict-conj td, #dictionary-app .dict-conj th { text-align: center; vertical-align: middle; white-space: nowrap; }
+  #dictionary-app .dict-search-bar { position: sticky; top: 0; z-index: 5; background: var(--bs-body-bg); }
+  #dictionary-app #dict-q { font-size: 1.15rem; }
+</style>
+<div id="dictionary-app" class="container py-3" style="max-width:760px">
+  <div id="dict-loading" class="text-center text-muted py-5">
+    <span class="spinner-border spinner-border-sm me-2"></span>Loading the dictionary…
+    <div class="small mt-2">The first time takes a few seconds; after that it's cached.</div>
+  </div>
+  <div id="dict-error" class="alert alert-warning d-none"></div>
+
+  <div id="dict-main" class="d-none">
+    <div id="dict-search-view">
+      <div class="dict-search-bar pb-2">
+        <input id="dict-q" type="search" class="form-control" placeholder="Search: English, عربي, or arabizi"
+               autocomplete="off" autocapitalize="off" spellcheck="false" autofocus>
+        <div class="form-check form-switch mt-2 small">
+          <input class="form-check-input" type="checkbox" role="switch" id="dict-msa">
+          <label class="form-check-label" for="dict-msa">Include MSA and Classical</label>
+        </div>
+      </div>
+      <div id="dict-results" class="list-group list-group-flush"></div>
+    </div>
+    <div id="dict-entry" class="d-none"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ asset_url('js/dictionary.js') }}"></script>
+{% endblock %}

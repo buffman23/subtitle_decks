@@ -96,3 +96,16 @@ async def login_page(request: Request, db: Session = Depends(get_db)):
         "login.html",
         {"user": None, "dev_mode": settings.DEV_MODE, "dev_users": dev_users},
     )
+
+
+@router.get("/dictionary", response_class=HTMLResponse)
+async def dictionary_page(request: Request, db: Session = Depends(get_db)):
+    """The dictionary: whitelisted users and admins only; everyone else gets a 404."""
+    from app.services.dictionary_access import can_use_dictionary
+
+    user = get_current_user(request, db)
+    if user is None:
+        return RedirectResponse("/auth/google?next=/dictionary", status_code=303)
+    if not can_use_dictionary(db, user):
+        raise HTTPException(status_code=404)
+    return templates.TemplateResponse(request, "dictionary.html", {"user": user})

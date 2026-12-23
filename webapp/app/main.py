@@ -19,6 +19,7 @@ from app.routers.admin import router as admin_router
 from app.routers.api_admin import router as admin_api_router
 from app.routers.api_drills import router as drills_api_router
 from app.routers.drills_pages import router as drills_pages_router
+from app.routers.api_dictionary import router as dictionary_router
 from app.services.job_queue import manager as job_queue
 
 
@@ -66,3 +67,4 @@ app.include_router(admin_router)
 app.include_router(admin_api_router)
 app.include_router(drills_api_router)
 app.include_router(drills_pages_router)
+app.include_router(dictionary_router)
