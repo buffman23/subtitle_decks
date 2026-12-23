@@ -70,6 +70,20 @@
     };
   }
 
+  /**
+   * The headline for a checkTyped result. Only required forms count toward the score: an optional feminine isn't
+   * one of them, and when every form is there but the answer is still wrong, it says what was wrong.
+   */
+  function verdictText(result) {
+    var total = result.expected.length;
+    if (result.correct) return total === 1 ? "✓ Right." : "✓ All " + total + " right.";
+    var found = total - result.missing.length;
+    if (found < total) return "✗ " + found + " of " + total + " right.";
+    var extra = result.typed.filter(function (m) { return !m.ok; }).length;
+    return "✗ " + (total === 1 ? "You got the form" : "You got all " + total + " forms") + ", but also wrote " +
+      extra + " that " + (extra === 1 ? "doesn't" : "don't") + " belong.";
+  }
+
   function hasPattern(entry, pattern) {
     var key = norm(pattern);
     return entry.patterns.some(function (p) { return norm(p) === key; });
@@ -208,6 +222,7 @@
     readyForMore: readyForMore,
     norm: norm,
     checkTyped: checkTyped,
+    verdictText: verdictText,
     acceptedEntries: acceptedEntries,
     choices: choices,
     record: record,
