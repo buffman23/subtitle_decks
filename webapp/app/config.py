@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     ANKI_EXPORT_DIR_APP: str = ""
     # Image/audio uploaded during card creation, held until the deck is submitted.
     CARD_MEDIA_DIR: str = "data/card_media"
+    # The dictionary on /dictionary (whitelisted users and admins only). Its data files are never committed: put
+    # them on the server's data volume and point these at them. The sound packs are optional (no recordings
+    # without them). See docs/DICTIONARY.md.
+    DICTIONARY_DB: str = "data/dictionary/dictionary.db"
+    DICTIONARY_SOUNDS_AR: str = "data/dictionary/sounds_ar.db"
+    DICTIONARY_SOUNDS_EN: str = "data/dictionary/sounds_en.db"
 
     class Config:
         env_file = ".env"

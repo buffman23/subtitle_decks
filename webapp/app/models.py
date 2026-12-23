@@ -186,3 +186,15 @@ class ApiToken(Base):
     token_hash: Mapped[str] = mapped_column(String, unique=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class DictionaryAccess(Base):
+    """The dictionary whitelist: who may use /dictionary (admins always may). Kept by email, so someone can be
+    added before they first sign in. Managed on /admin/dictionary."""
+    __tablename__ = "dictionary_access"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    email: Mapped[str] = mapped_column(String, unique=True, index=True)
+    note: Mapped[str] = mapped_column(String, default="", nullable=False)
+    added_by: Mapped[str] = mapped_column(String, default="", nullable=False)
+    added_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

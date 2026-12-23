@@ -10,7 +10,7 @@ WORKDIR /build
 COPY package.json package-lock.json ./
 RUN npm ci
 
-# Build the IIFE bundles (vite outputs app.js, cards.js, study.js to app/static/js/)
+# Build the IIFE bundles (vite outputs app.js, cards.js, study.js, dictionary.js to app/static/js/)
 COPY tsconfig.json vite.config.ts ./
 COPY scripts/build.mjs ./scripts/build.mjs
 COPY src ./src

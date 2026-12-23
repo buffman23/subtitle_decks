@@ -236,3 +236,15 @@ async def admin_metrics(request: Request, db: Session = Depends(get_db)):
             "top_users": [{"email": email, "count": count} for email, count in top_users],
         },
     )
+
+
+@router.get("/dictionary", response_class=HTMLResponse)
+async def admin_dictionary(request: Request, db: Session = Depends(get_db)):
+    from app.services import dictionary_data
+
+    user = _admin_or_redirect(request, db)
+    if user is None:
+        return RedirectResponse("/")
+    return templates.TemplateResponse(
+        request, "admin/dictionary.html", {"user": user, "active": "dictionary", "installed": dictionary_data.installed()}
+    )

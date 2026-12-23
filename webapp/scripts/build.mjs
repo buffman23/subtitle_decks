@@ -3,7 +3,7 @@
 // pass, so all bundles rebuild on save.
 import { build } from 'vite';
 
-for (const entry of ['main', 'cards', 'study']) {
+for (const entry of ['main', 'cards', 'study', 'dictionary']) {
   process.env.ENTRY = entry;
   await build();
 }
