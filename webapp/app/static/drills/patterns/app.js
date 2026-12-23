@@ -224,8 +224,9 @@
     $("t-label").innerHTML = mask(escapeHtml(e.label));
     $("t-definition").innerHTML = mask(e.definition);
     var n = C.requiredForms(e).length;
-    var fem = (e.feminine || []).length ? " Feminine ـة forms are optional." : "";
-    $("t-count").textContent = (n === 1 ? "Write its 1 form." : "Write all " + n + " forms, separated by spaces or commas (any order).") + fem;
+    var extras = [(e.feminine || []).length ? "feminine ـة" : "", (e.egyptian || []).length ? "Egyptian" : ""].filter(Boolean).join(" and ");
+    var optional = extras ? " " + extras.charAt(0).toUpperCase() + extras.slice(1) + " forms are optional." : "";
+    $("t-count").textContent = (n === 1 ? "Write its 1 form." : "Write all " + n + " forms, separated by spaces or commas (any order).") + optional;
     $("t-feedback").hidden = true;
     $("t-answer").value = "";
     $("t-answer").disabled = false;
@@ -259,6 +260,8 @@
     );
     if (r.optional.length)
       verdict.append(el("br"), el("span", { class: "muted" }, "Feminine (optional, not counted): "), el("span", { class: "ar", lang: "ar", dir: "rtl" }, r.optional.join("  ·  ")));
+    if (r.egyptian.length)
+      verdict.append(el("br"), el("span", { class: "muted" }, "Egyptian (optional, not counted): "), el("span", { class: "ar", lang: "ar", dir: "rtl" }, r.egyptian.join("  ·  ")));
     if (!r.correct) {
       // Each typed form, green if it's one of them, red if not; then what was left out.
       var mine = el("span", { class: "ar", lang: "ar", dir: "rtl" });
@@ -269,7 +272,7 @@
       verdict.append(el("br"), el("span", { class: "muted" }, "You wrote "), mine);
       if (r.missing.length) verdict.append(el("br"), el("span", { class: "muted" }, "Missing: "), el("span", { class: "ar", lang: "ar", dir: "rtl" }, r.missing.join("  ·  ")));
     }
-    var others = r.accepted.filter(function (p) { return r.expected.indexOf(p) < 0 && r.optional.indexOf(p) < 0; });
+    var others = r.accepted.filter(function (p) { return r.expected.indexOf(p) < 0 && r.optional.indexOf(p) < 0 && r.egyptian.indexOf(p) < 0; });
     if (others.length) verdict.append(el("br"), el("span", { class: "muted" }, "Also accepted for this meaning: "), el("span", { class: "ar", lang: "ar", dir: "rtl" }, others.join("  ·  ")));
     $("t-examples").textContent = e.examples;
     $("t-feedback").hidden = false;
