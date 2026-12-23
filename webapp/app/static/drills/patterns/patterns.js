@@ -1,6 +1,7 @@
 // The فعل patterns this drill asks about: 46 entries (13 verb forms, 33 noun and adjective patterns).
 // Each entry: id, kind ("verb" or "noun"), patterns (vowelled), feminine (those patterns that are only the
-// feminine of another one, like فاعِلة: optional when typing all forms), label, definition
+// feminine of another one, like فاعِلة: optional when typing all forms), egyptian (those that are only the
+// Egyptian way of saying another one, like مِفَعِّل beside مُفَعِّل: also optional), label, definition
 // (may contain <b>), examples. This file is the app's own copy; nothing else is read.
 window.PATTERNS = [
  {
@@ -11,6 +12,7 @@ window.PATTERNS = [
    "فِعِل",
    "فَعِل"
   ],
+  "egyptian": ["فِعِل"],
   "label": "Form I",
   "definition": "The basic verb. It carries the root's core meaning with nothing added. Its vowels aren't predictable (كَتَب, شِرِب, فِهِم), so learn the past and present together. Its verbal noun (masdar) is irregular too.",
   "examples": "كَتَب write · شِرِب drink · فِهِم understand"
@@ -52,6 +54,7 @@ window.PATTERNS = [
    "تَفَعَّل",
    "اِتْفَعَّل"
   ],
+  "egyptian": ["اِتْفَعَّل"],
   "label": "Form V",
   "definition": "The <b>reflexive or passive of Form II</b>: the action happens to or within the subject. Egyptian says it with اِتْ‑ (اِتْفَعَّل). Masdar: تَفَعُّل.",
   "examples": "اِتْعَلِّم learn (← عَلِّم teach) · اِتْكَلِّم speak · اِتْغَيَّر change (oneself)"
@@ -63,6 +66,7 @@ window.PATTERNS = [
    "تَفاعَل",
    "اِتْفاعِل"
   ],
+  "egyptian": ["اِتْفاعِل"],
   "label": "Form VI",
   "definition": "The <b>reciprocal of Form III</b>: doing it to each other or together. It can also mean pretending. Egyptian says it with اِتْ‑ (اِتْفاعِل). Masdar: تَفاعُل.",
   "examples": "اِتْقابِل meet each other · اِتْخانِق quarrel · تَعاوَن cooperate"
@@ -134,6 +138,7 @@ window.PATTERNS = [
    "تَفَعْلَل",
    "اِتْفَعْلِل"
   ],
+  "egyptian": ["اِتْفَعْلِل"],
   "label": "Quadriliteral II (اِتْفَعْلِل)",
   "definition": "The <b>reflexive or passive of فَعْلَل</b>, the same relationship as Form V to Form II.",
   "examples": "اِتْلَخْبَط get confused · اِتْرَجِم be translated"
@@ -174,6 +179,7 @@ window.PATTERNS = [
    "مِفَعَّل"
   ],
   "feminine": ["مُفَعِّلة", "مُفَعَّلة"],
+  "egyptian": ["مِفَعِّل", "مِفَعَّل"],
   "label": "Form II participle",
   "definition": "From a Form II verb. With <b>kasra</b> (مُفَعِّل) it's the doer, often a job. With <b>fatha</b> (مُفَعَّل) it's what's been done to. Egyptian often says مِ‑ instead of مُ‑.",
   "examples": "مُمَرِّض nurse · مُوَظَّف employee · مُفَضَّل favourite"
@@ -211,6 +217,7 @@ window.PATTERNS = [
    "مُتَفَعِّل",
    "مِتْفَعِّل"
   ],
+  "egyptian": ["مِتْفَعِّل"],
   "label": "Form V participle",
   "definition": "Someone in the state the Form V verb describes, usually an adjective. Egyptian often says مِتْ‑.",
   "examples": "مُتَحَمِّس excited · مُتَوَتِّر stressed · مُتَوَسِّط average"
@@ -222,6 +229,7 @@ window.PATTERNS = [
    "مُتَفاعِل",
    "مِتْفاعِل"
   ],
+  "egyptian": ["مِتْفاعِل"],
   "label": "Form VI participle",
   "definition": "Someone in the state the Form VI verb describes. Egyptian often says مِتْ‑.",
   "examples": "مُتَفائِل optimistic · مِتْضايِق annoyed · مُتَشائِم pessimistic"
@@ -233,6 +241,7 @@ window.PATTERNS = [
    "مُنْفَعِل",
    "مِنْفِعِل"
   ],
+  "egyptian": ["مِنْفِعِل"],
   "label": "Form VII participle",
   "definition": "Someone or something the Form VII action has happened to.",
   "examples": "مُنْبَسِط pleased · مُنْكَسِر broken"
@@ -245,6 +254,7 @@ window.PATTERNS = [
    "مُفْتَعَل",
    "مِفْتِعِل"
   ],
+  "egyptian": ["مِفْتِعِل"],
   "label": "Form VIII participle",
   "definition": "From a Form VIII verb. With kasra it's the one in the state, with fatha what's been done to. Egyptian often says مِ‑ (مِرْتاح).",
   "examples": "مُخْتَلِف different · مُهْتَمّ interested · مُحْتَرَم respected"
@@ -257,6 +267,7 @@ window.PATTERNS = [
    "مُسْتَفْعَل",
    "مِسْتَفْعِل"
   ],
+  "egyptian": ["مِسْتَفْعِل"],
   "label": "Form X participle",
   "definition": "From a Form X verb. With fatha it can also name a place (مُسْتَشْفَى hospital, 'where healing is sought').",
   "examples": "مُسْتَحِيل impossible · مُسْتَعْجِل in a hurry · مُسْتَوَى level"
@@ -315,6 +326,7 @@ window.PATTERNS = [
    "فَعِيلة"
   ],
   "feminine": ["فَعِيلة"],
+  "egyptian": ["فِعِيل"],
   "label": "quality adjective",
   "definition": "An inherent, lasting <b>quality</b>. A few are nouns for a person linked to the root (زَمِيل colleague), or have a passive sense (عَصِير juice = 'pressed'). Egyptian often says فِعِيل (كِبِير).",
   "examples": "كَبِير big · طَوِيل tall · جَمِيل beautiful"

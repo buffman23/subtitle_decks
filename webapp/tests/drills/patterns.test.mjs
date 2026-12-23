@@ -72,9 +72,23 @@ describe("norm and checking", () => {
     assert.ok(C.checkTyped("فاعِل", ap, PATTERNS).correct);
     assert.ok(C.checkTyped("فاعِل، فاعِلة", ap, PATTERNS).correct);
     assert.ok(!C.checkTyped("فاعِلة", ap, PATTERNS).correct); // the feminine alone isn't enough
-    const f2 = byId("noun-form-ii-participle"); // مُفَعِّل مُفَعَّل مِفَعِّل مِفَعَّل required, the ـة forms optional
-    assert.equal(C.requiredForms(f2).length, 4);
+  });
+  test("Egyptian variants are optional: the MSA forms alone are right, and so are both together", () => {
+    const f2 = byId("noun-form-ii-participle");
+    assert.deepEqual([...C.requiredForms(f2)], ["مُفَعِّل", "مُفَعَّل"]);
+    assert.ok(C.checkTyped("مُفَعِّل مُفَعَّل", f2, PATTERNS).correct);
     assert.ok(C.checkTyped("مُفَعِّل مُفَعَّل مِفَعِّل مِفَعَّل", f2, PATTERNS).correct);
+    assert.ok(C.checkTyped("مُفَعِّل مُفَعَّل مِفَعِّل", f2, PATTERNS).correct); // some of the optional ones is fine too
+    assert.ok(!C.checkTyped("مِفَعِّل مِفَعَّل", f2, PATTERNS).correct); // the Egyptian forms alone aren't enough
+  });
+  test("every Egyptian variant is one of its entry's patterns, beside at least one required form", () => {
+    for (const e of PATTERNS) {
+      for (const f of e.egyptian || []) assert.ok(e.patterns.includes(f), `${e.id}: ${f}`);
+      assert.ok(C.requiredForms(e).length > 0, `${e.id}: nothing left to type`);
+    }
+    // Patterns that only exist in Egyptian are still asked for.
+    assert.equal(C.requiredForms(byId("verb-egyptian-passive-form-i")).length, 1);
+    assert.equal(C.requiredForms(byId("noun-egyptian-adjective")).length, 2);
   });
   test("a ـة form that is its own pattern is not optional", () => {
     const place = byId("noun-place-noun"); // مَفْعَلة (مَدْرَسة) is a place pattern, not a feminine
@@ -83,11 +97,13 @@ describe("norm and checking", () => {
   });
   test("the headline never says every form is right on a wrong answer", () => {
     const say = (answer, id) => C.verdictText(C.checkTyped(answer, byId(id), PATTERNS));
-    const faeel = PATTERNS.find((e) => e.patterns.includes("فَعِيل") && e.patterns.includes("فِعِيل")).id;
-    assert.equal(say("فَعِيل فَعِيلة", faeel), "✗ 1 of 2 right."); // the optional feminine isn't counted
-    assert.equal(say("فَعِيل فِعِيل", faeel), "✓ All 2 right.");
-    assert.equal(say("فَعِيل فِعِيل فَعِيلة", faeel), "✓ All 2 right.");
-    assert.equal(say("فَعِيل فِعِيل فاعِل", faeel), "✗ You got all 2 forms, but also wrote 1 that doesn't belong.");
+    const f2 = "noun-form-ii-participle"; // مُفَعِّل · مُفَعَّل
+    assert.equal(say("مُفَعِّل مُفَعِّلة", f2), "✗ 1 of 2 right."); // the optional feminine isn't counted
+    assert.equal(say("مُفَعِّل مِفَعِّل", f2), "✗ 1 of 2 right."); // nor is the optional Egyptian form
+    assert.equal(say("مُفَعِّل مُفَعَّل", f2), "✓ All 2 right.");
+    assert.equal(say("مُفَعِّل مُفَعَّل مُفَعِّلة مِفَعِّل", f2), "✓ All 2 right.");
+    assert.equal(say("مُفَعِّل مُفَعَّل فاعِل", f2), "✗ You got all 2 forms, but also wrote 1 that doesn't belong.");
+    assert.equal(say("فَعِيل", "noun-quality-adjective"), "✓ Right.");
     assert.equal(say("فاعِلة", "noun-active-participle"), "✗ 0 of 1 right.");
     assert.equal(say("فاعِل", "noun-active-participle"), "✓ Right.");
   });
@@ -106,8 +122,9 @@ describe("norm and checking", () => {
     assert.deepEqual([...r.expected], [...b.patterns]);
     assert.deepEqual([...C.checkTyped("x", a, PATTERNS).accepted].sort(), [...a.patterns, ...b.patterns].sort());
   });
-  test("Form V needs both تَفَعَّل and the Egyptian اِتْفَعَّل", () => {
+  test("Form V needs تَفَعَّل; the Egyptian اِتْفَعَّل is optional", () => {
     const v = byId("verb-form-v");
+    assert.ok(C.checkTyped("تَفَعَّل", v, PATTERNS).correct);
     assert.ok(C.checkTyped("تَفَعَّل اِتْفَعَّل", v, PATTERNS).correct);
     assert.ok(!C.checkTyped("اِتْفَعَّل", v, PATTERNS).correct);
   });

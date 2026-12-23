@@ -28,15 +28,18 @@
     return String(answer).split(/[\s,\u060C;\u061B\u00B7\/]+/).filter(Boolean);
   }
 
-  /** The forms an answer must list: every pattern except the feminine variants (فاعِلة beside فاعِل). */
+  /**
+   * The forms an answer must list: every pattern except the feminine variants (فاعِلة beside فاعِل) and the
+   * Egyptian variants of an MSA form (مِفَعِّل beside مُفَعِّل).
+   */
   function requiredForms(entry) {
-    var fem = entry.feminine || [];
-    return entry.patterns.filter(function (p) { return fem.indexOf(p) < 0; });
+    var optional = (entry.feminine || []).concat(entry.egyptian || []);
+    return entry.patterns.filter(function (p) { return optional.indexOf(p) < 0; });
   }
 
   /**
    * Check a typed answer against a definition prompt: it must list every required form of the pattern (any
-   * order; feminine variants may be added or left out), and nothing else. Another entry of the same kind with the same label counts too, if all its forms are given.
+   * order; feminine and Egyptian variants may be added or left out), and nothing else. Another entry of the same kind with the same label counts too, if all its forms are given.
    * Returns which typed forms were right, which forms were missed, and every accepted form.
    */
   function checkTyped(answer, entry, all) {
@@ -65,14 +68,15 @@
       accepted: accepted,
       expected: requiredForms(best.entry),
       optional: best.entry.feminine || [],
+      egyptian: best.entry.egyptian || [],
       typed: marks,
       missing: missing,
     };
   }
 
   /**
-   * The headline for a checkTyped result. Only required forms count toward the score: an optional feminine isn't
-   * one of them, and when every form is there but the answer is still wrong, it says what was wrong.
+   * The headline for a checkTyped result. Only required forms count toward the score: an optional feminine or
+   * Egyptian form isn't one of them, and when every form is there but the answer is still wrong, it says what was wrong.
    */
   function verdictText(result) {
     var total = result.expected.length;
