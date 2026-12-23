@@ -31,5 +31,9 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="{{ asset_url('js/dictionary.js') }}"></script>
+<script src="{{ asset_url('js/dictionary.js') }}" onerror="
+  document.getElementById('dict-loading').classList.add('d-none');
+  var e = document.getElementById('dict-error');
+  e.textContent = 'The dictionary page couldn\'t load its script. Try reloading; if it keeps happening, the site needs redeploying.';
+  e.classList.remove('d-none');"></script>
 {% endblock %}

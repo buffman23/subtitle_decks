@@ -17,6 +17,7 @@ app.db
 app/static/js/app.js
 app/static/js/cards.js
 app/static/js/study.js
+app/static/js/dictionary.js
 # Local card-creation uploads (dev)
 data
 __pycache__

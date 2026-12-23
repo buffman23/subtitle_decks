@@ -76,7 +76,7 @@ RUN UD="$(python -c 'import unidic; print(unidic.DICDIR)')" \
 
 # Application code + the compiled frontend bundle from stage 1
 COPY app ./app
-COPY --from=frontend /build/app/static/js/app.js /build/app/static/js/cards.js /build/app/static/js/study.js ./app/static/js/
+COPY --from=frontend /build/app/static/js/app.js /build/app/static/js/cards.js /build/app/static/js/study.js /build/app/static/js/dictionary.js ./app/static/js/
 
 # Build provenance, baked in by deploy/lightsail-deploy.sh (the running container
 # has no .git, so this is how the admin page knows which build is live). Placed
