@@ -1,7 +1,8 @@
 # Dictionary
 
 An Egyptian Arabic dictionary at `/dictionary`, for a whitelist of users. It searches English, Arabic script
-(vowels optional) and Arabizi, and shows each word's forms, meanings, conjugation tables, example sentences and
+(vowels optional) and Arabizi. Arabic is lemmatized first, so a word pasted from a subtitle (مبيعرفش، شفتها،
+وقالتلي) finds its dictionary form (see *Lemmatizing* below), and shows each word's forms, meanings, conjugation tables, example sentences and
 recordings. It works well on a phone.
 
 ## Who can use it
@@ -45,6 +46,29 @@ No restart is needed: the data is reread whenever `dictionary.db` changes.
 | `app/routers/admin.py` (`/admin/dictionary`), `app/templates/admin/dictionary.html` | The whitelist admin page. |
 | `src/dictionaryPage.ts` → `app/static/js/dictionary.js` | The page's script: downloads the data once (a few MB, then revalidated with the ETag), and searches it in the browser. |
 | `src/dictionary/codec.ts`, `src/dictionary/search.ts` | Deciphering, the letter code to Arabic script, romanization, indexing and search. |
+| `src/dictionary/lemmatize.ts` | The lemmatizer for typed Arabic (below). |
 | `models.DictionaryAccess` | The whitelist table `dictionary_access` (created at startup). |
 
 Responses are `Cache-Control: private`, so Cloudflare never caches the data or the recordings.
+
+## Lemmatizing
+
+`src/dictionary/lemmatize.ts` runs in the browser and needs no language model. The dictionary lists every verb's
+conjugations (past, present, bi-, ha-, imperative, participles) and every word's forms (plurals, feminines), and
+each of those is indexed back to its word. A typed word is matched against that index as it is, and with its clitics
+taken off, least taken off first:
+
+- a conjunction (و، ف), and the article alone or with a preposition (ال، بال، لل، كال)
+- negation (ما…ش، م…ش، ـش)
+- an object or indirect-object ending (ـها، ـهم، ـني، ـلي، ـله…), putting back a final ى (إداني → إدّى) or ة
+  (عربيتي → عربية)
+
+Spelling is matched loosely, the way people write: vowels and hamza forms don't matter, and a final ـوا is the
+same as ـو. A hollow verb's past is also indexed with its short spelling (the table's شوفت as شفت). As a last resort
+a long vowel inside the word is ignored; those matches are marked ≈ and always rank after exact ones.
+
+The search page lists these matches first, under "Dictionary form", each with how the word was read
+(ماشفتوش = شفتو + ما…ش), then the ordinary search results.
+
+The "Include MSA and Classical" switch is on by default. In this dictionary "MSA" means "also used in MSA", and
+many everyday Egyptian words (عِرِف، غِلِط) carry only that label. Egyptian entries still rank first.

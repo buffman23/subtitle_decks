@@ -6,6 +6,7 @@
 import { escapeHtml } from './lib/html';
 import { arabic, isCode, pronounced } from './dictionary/codec';
 import { Dictionary, LANGUAGE_NAMES, type Example, type Language, type RawDictionary, type Word } from './dictionary/search';
+import { Lemmatizer, normalize, type LemmaMatch } from './dictionary/lemmatize';
 
 type VerbRow = [number, number, ...(string | null)[]];
 type Payload = Omit<RawDictionary, 'verbs'> & { verbs: VerbRow[] };
@@ -36,6 +37,7 @@ const els = {
 };
 
 let dict: Dictionary;
+let lemmatizer: Lemmatizer;
 const conjugations = new Map<number, Conjugation[]>();
 
 // ------------------------------------------------------------------------------------------------ loading
@@ -51,6 +53,11 @@ async function load(): Promise<void> {
     await new Promise((r) => setTimeout(r, 0));
     buildConjugations(raw.verbs);
     dict = new Dictionary({ ...raw, verbs: raw.verbs.map(([id, , ...codes]) => [id, ...codes]) });
+    const forms = new Map<number, string[]>();
+    for (const [id, moods] of conjugations) forms.set(id, moods.flatMap((m) => Object.values(m.forms).map((f) => f[0])));
+    const pasts = new Map<number, string[]>();
+    for (const [id, moods] of conjugations) pasts.set(id, moods.filter((m) => m.mood === MOODS[0]).flatMap((m) => Object.values(m.forms).map((f) => f[0])));
+    lemmatizer = new Lemmatizer(dict, forms, pasts);
   } catch (e) {
     els.loading.classList.add('d-none');
     els.error.textContent = e instanceof Error ? e.message : String(e);
@@ -59,7 +66,8 @@ async function load(): Promise<void> {
   }
   els.loading.classList.add('d-none');
   els.main.classList.remove('d-none');
-  els.msa.checked = localStorage.getItem('dictionary.msa') === '1';
+  // On unless turned off: many everyday Egyptian words (عِرِف، غِلِط) are labelled only MSA, meaning "also used in MSA".
+  els.msa.checked = localStorage.getItem('dictionary.msa') !== '0';
   route();
 }
 
@@ -114,21 +122,48 @@ function renderResults(query: string): void {
   }
   const wanted = allowedLanguages();
   const allowed = (w: Word): boolean => w.language === 'EN' || wanted.has(w.language);
+  // Arabic words are lemmatized first (بنغلط → غِلِط): their dictionary forms lead the results.
+  const lemmas = terms
+    .filter((t) => ARABIC.test(t))
+    .flatMap((t) => lemmatizer.lemmatize(t).map((m) => ({ ...m, term: t })))
+    .filter((m) => allowed(m.word));
+  const lemmaIds = new Set(lemmas.map((m) => m.word.id));
   const { matches, via } = dict.lookupAll(terms, MAX_RESULTS * 5);
   const results = matches
-    .filter((m) => allowed(m.word))
+    .filter((m) => allowed(m.word) && !lemmaIds.has(m.word.id))
     .map((m) => ({ word: m.word, links: m.links.filter(allowed) }))
     .filter((m) => m.word.language !== 'EN' || m.links.length > 0)
     .slice(0, MAX_RESULTS);
-  if (results.length === 0) {
+  if (results.length === 0 && lemmas.length === 0) {
     els.results.innerHTML = `<p class="text-muted text-center py-4 mb-0">Nothing found. Try fewer letters, no vowels, or the English word${els.msa.checked ? '' : ', or tick MSA'}.</p>`;
     return;
   }
-  const note = via ? `<p class="small text-muted mb-2">Showing results for <span class="ar">${escapeHtml(via)}</span></p>` : '';
-  els.results.innerHTML = note + results.map(({ word, links }) => resultHtml(word, links)).join('');
+  const lemmaHtml = lemmas.length
+    ? `<div class="small text-muted text-uppercase fw-semibold mb-1">Dictionary form</div>` +
+      lemmas.slice(0, 8).map((m) => resultHtml(m.word, dict.linked(m.word).filter(allowed), lemmaNote(m))).join('') +
+      (results.length ? `<div class="small text-muted text-uppercase fw-semibold mt-3 mb-1">Other matches</div>` : '')
+    : '';
+  const note = via && !lemmas.length ? `<p class="small text-muted mb-2">Showing results for <span class="ar">${escapeHtml(via)}</span></p>` : '';
+  els.results.innerHTML = note + lemmaHtml + results.map(({ word, links }) => resultHtml(word, links)).join('');
 }
 
-function resultHtml(word: Word, links: Word[]): string {
+const ARABIC = /[\u0600-\u06ff]/;
+
+/** How a typed word was read, right to left: ماشفتوش = شفتو + ما…ش, or "a form of it". */
+function lemmaNote(m: LemmaMatch & { term: string }): string {
+  const loose = m.loose ? ' <span title="Matched ignoring long vowels inside the word">≈</span>' : '';
+  if (m.stripped.length) {
+    const parts = [m.term, '=', m.form, ...m.stripped.flatMap((x) => ['+', x])];
+    return `<span dir="rtl" class="d-inline-block">${parts.map((x) => (x === '=' || x === '+' ? ` ${x} ` : `<bdi>${escapeHtml(x)}</bdi>`)).join('')}</span>${loose}`;
+  }
+  return m.form === normalizeTerm(m.term) && m.form !== normalizeTerm(m.word.text)
+    ? `<bdi>${escapeHtml(m.term)}</bdi> is a form of this word${loose}`
+    : loose;
+}
+
+const normalizeTerm = (t: string): string => normalize(t);
+
+function resultHtml(word: Word, links: Word[], note = ''): string {
   const english = word.language === 'EN';
   // An English result opens its first Arabic meaning; an Arabic one opens itself.
   const target = english ? links[0] : word;
@@ -142,6 +177,7 @@ function resultHtml(word: Word, links: Word[]): string {
       <div class="d-flex align-items-baseline gap-2 flex-wrap">${title}${english ? '' : langBadge(word)}
         <span class="small text-muted ms-auto">${escapeHtml(word.element)}</span></div>
       <div class="small mt-1 ${english ? '' : 'text-body-secondary'}">${meanings}</div>
+      ${note ? `<div class="small text-muted mt-1">${note}</div>` : ''}
     </a>`;
 }
 
