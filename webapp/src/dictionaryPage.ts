@@ -7,6 +7,7 @@ import { escapeHtml } from './lib/html';
 import { arabic, isCode, pronounced } from './dictionary/codec';
 import { Dictionary, LANGUAGE_NAMES, type Example, type Language, type RawDictionary, type Word } from './dictionary/search';
 import { Lemmatizer, normalize, type LemmaMatch } from './dictionary/lemmatize';
+import { rootLetters, wordsOnRoot } from './dictionary/roots';
 
 type VerbRow = [number, number, ...(string | null)[]];
 type Payload = Omit<RawDictionary, 'verbs'> & { verbs: VerbRow[] };
@@ -22,6 +23,7 @@ const PERSON_LABELS: Record<string, string> = {
 const PARTICIPLE_PERSONS: Record<string, string> = { you_m: 'm', you_f: 'f', you_pl: 'pl' };
 const UNRANKED = 1_000_000;
 const MAX_RESULTS = 40;
+const MAX_ROOT_RESULTS = 60;
 const MAX_EXAMPLES = 30;
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -128,23 +130,36 @@ function renderResults(query: string): void {
     .flatMap((t) => lemmatizer.lemmatize(t).map((m) => ({ ...m, term: t })))
     .filter((m) => allowed(m.word));
   const lemmaIds = new Set(lemmas.map((m) => m.word.id));
+  // A single word of 3 or 4 letters may be a root (نضر, ك-ت-ب): list every word built on it.
+  const one = terms.length === 1 ? terms[0].trim() : '';
+  const root = ARABIC.test(one) && (!/\s/.test(one) || /^\S(\s+\S){2,3}$/.test(one)) ? rootLetters(one) : null;
+  const onRoot = root ? wordsOnRoot(dict, root).filter((m) => allowed(m.word) && !lemmaIds.has(m.word.id)) : [];
+  const shownIds = new Set([...lemmaIds, ...onRoot.map((m) => m.word.id)]);
   const { matches, via } = dict.lookupAll(terms, MAX_RESULTS * 5);
   const results = matches
-    .filter((m) => allowed(m.word) && !lemmaIds.has(m.word.id))
+    .filter((m) => allowed(m.word) && !shownIds.has(m.word.id))
     .map((m) => ({ word: m.word, links: m.links.filter(allowed) }))
     .filter((m) => m.word.language !== 'EN' || m.links.length > 0)
     .slice(0, MAX_RESULTS);
-  if (results.length === 0 && lemmas.length === 0) {
+  if (results.length === 0 && lemmas.length === 0 && onRoot.length === 0) {
     els.results.innerHTML = `<p class="text-muted text-center py-4 mb-0">Nothing found. Try fewer letters, no vowels, or the English word${els.msa.checked ? '' : ', or tick MSA'}.</p>`;
     return;
   }
-  const lemmaHtml = lemmas.length
-    ? `<div class="small text-muted text-uppercase fw-semibold mb-1">Dictionary form</div>` +
-      lemmas.slice(0, 8).map((m) => resultHtml(m.word, dict.linked(m.word).filter(allowed), lemmaNote(m))).join('') +
-      (results.length ? `<div class="small text-muted text-uppercase fw-semibold mt-3 mb-1">Other matches</div>` : '')
-    : '';
-  const note = via && !lemmas.length ? `<p class="small text-muted mb-2">Showing results for <span class="ar">${escapeHtml(via)}</span></p>` : '';
-  els.results.innerHTML = note + lemmaHtml + results.map(({ word, links }) => resultHtml(word, links)).join('');
+  const heading = (text: string, first: boolean): string =>
+    `<div class="small text-muted text-uppercase fw-semibold mb-1${first ? '' : ' mt-3'}">${text}</div>`;
+  let html = '';
+  if (lemmas.length) {
+    html += heading('Dictionary form', true) +
+      lemmas.slice(0, 8).map((m) => resultHtml(m.word, dict.linked(m.word).filter(allowed), lemmaNote(m))).join('');
+  }
+  if (root && onRoot.length) {
+    html += heading(`From the root <span class="ar fs-6 text-body">${escapeHtml(root.join('-'))}</span> (${onRoot.length})`, !html) +
+      onRoot.slice(0, MAX_ROOT_RESULTS).map((m) => resultHtml(m.word, dict.linked(m.word).filter(allowed))).join('') +
+      (onRoot.length > MAX_ROOT_RESULTS ? `<p class="small text-muted mt-1">…and ${onRoot.length - MAX_ROOT_RESULTS} more.</p>` : '');
+  }
+  if (results.length && html) html += heading('Other matches', false);
+  const note = via && !html ? `<p class="small text-muted mb-2">Showing results for <span class="ar">${escapeHtml(via)}</span></p>` : '';
+  els.results.innerHTML = note + html + results.map(({ word, links }) => resultHtml(word, links)).join('');
 }
 
 const ARABIC = /[\u0600-\u06ff]/;

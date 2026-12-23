@@ -47,6 +47,7 @@ No restart is needed: the data is reread whenever `dictionary.db` changes.
 | `src/dictionaryPage.ts` → `app/static/js/dictionary.js` | The page's script: downloads the data once (a few MB, then revalidated with the ETag), and searches it in the browser. |
 | `src/dictionary/codec.ts`, `src/dictionary/search.ts` | Deciphering, the letter code to Arabic script, romanization, indexing and search. |
 | `src/dictionary/lemmatize.ts` | The lemmatizer for typed Arabic (below). |
+| `src/dictionary/roots.ts` | Root search (below). |
 | `models.DictionaryAccess` | The whitelist table `dictionary_access` (created at startup). |
 
 Responses are `Cache-Control: private`, so Cloudflare never caches the data or the recordings.
@@ -72,3 +73,15 @@ The search page lists these matches first, under "Dictionary form", each with ho
 
 The "Include MSA and Classical" switch is on by default. In this dictionary "MSA" means "also used in MSA", and
 many everyday Egyptian words (عِرِف، غِلِط) carry only that label. Egyptian entries still rank first.
+
+## Root search
+
+Typing a single word of 3 or 4 Arabic letters (نضر, or ن-ض-ر / ن ض ر) also lists every word built on it as a root,
+under "From the root": نضر → نَضّارة; كتب → كِتاب، مَكْتَب، مَكْتَبة، كاتِب، مَكْتوب.
+
+The dictionary doesn't record roots, so `src/dictionary/roots.ts` matches each word's unvowelled spelling (and its
+forms') against a pattern built from the root: the root letters in order, with only the letters patterns add
+around and between them (a prefix such as م، ت، است، ات; a long vowel or Form VIII ت after the first letter; a long
+vowel before the last; an ending such as ـة، ـي، ـات، ـين). Weak letters follow the patterns too: a middle و/ي shows
+as ا، و or ي (قول → قال، مَقال), a first و/ي can become Form VIII's ت (وصل → اِتَّصَل), and a doubled root (حبب)
+is written once. It's a heuristic: a few words of other roots can slip in (قولون "colon" for قول).
