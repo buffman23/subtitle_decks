@@ -180,18 +180,28 @@ const normalizeTerm = (t: string): string => normalize(t);
 
 function resultHtml(word: Word, links: Word[], note = ''): string {
   const english = word.language === 'EN';
-  // An English result opens its first Arabic meaning; an Arabic one opens itself.
-  const target = english ? links[0] : word;
-  const title = english
-    ? `<span class="fw-semibold">${escapeHtml(word.text)}</span>`
-    : `<span class="ar fs-4">${escapeHtml(word.text)}</span>${arabizi(word)}`;
-  const meanings = english
-    ? links.slice(0, 4).map((l) => `<span class="ar">${escapeHtml(l.text)}</span>${langBadge(l)}`).join('<span class="text-muted">، </span>')
-    : escapeHtml(links.slice(0, 5).map((l) => l.text).join('; '));
-  return `<a href="#id=${target.id}" class="dict-result list-group-item list-group-item-action">
-      <div class="d-flex align-items-baseline gap-2 flex-wrap">${title}${english ? '' : langBadge(word)}
+  if (english) {
+    // An English result lists several Arabic meanings, so each one is its own link (links can't nest,
+    // so the row itself isn't one); the English word opens the first.
+    const meanings = links.slice(0, 4)
+      .map((l) => `<a href="#id=${l.id}" class="ar text-decoration-none">${escapeHtml(l.text)}</a>${langBadge(l)}`)
+      .join('<span class="text-muted">، </span>');
+    return `<div class="dict-result list-group-item">
+      <div class="d-flex align-items-baseline gap-2 flex-wrap">
+        <a href="#id=${links[0].id}" class="fw-semibold text-body text-decoration-none">${escapeHtml(word.text)}</a>
         <span class="small text-muted ms-auto">${escapeHtml(word.element)}</span></div>
-      <div class="small mt-1 ${english ? '' : 'text-body-secondary'}">${meanings}</div>
+      <div class="small mt-1">${meanings}</div>
+      ${note ? `<div class="small text-muted mt-1">${note}</div>` : ''}
+    </div>`;
+  }
+  // An Arabic result opens itself.
+  const target = word;
+  const title = `<span class="ar fs-4">${escapeHtml(word.text)}</span>${arabizi(word)}`;
+  const meanings = escapeHtml(links.slice(0, 5).map((l) => l.text).join('; '));
+  return `<a href="#id=${target.id}" class="dict-result list-group-item list-group-item-action">
+      <div class="d-flex align-items-baseline gap-2 flex-wrap">${title}${langBadge(word)}
+        <span class="small text-muted ms-auto">${escapeHtml(word.element)}</span></div>
+      <div class="small mt-1 text-body-secondary">${meanings}</div>
       ${note ? `<div class="small text-muted mt-1">${note}</div>` : ''}
     </a>`;
 }
