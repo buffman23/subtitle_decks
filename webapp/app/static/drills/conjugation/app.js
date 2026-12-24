@@ -114,14 +114,10 @@ async function next() {
   $("verb-gloss").textContent = question.verb.gloss;
   $("tense").textContent = question.tenseLabel;
   $("person").textContent = question.personLabel;
-  // With an object, show what to build: the plain form + the pronoun. The skill is attaching it.
+  // With an object, say only that a pronoun is attached. Which one, and the form it goes on, is for the learner
+  // to work out from the sentence.
   $("object").hidden = !question.object;
-  $("object").textContent = question.object ? "+ " + question.objectLabel : "";
-  $("build").hidden = !question.object;
-  if (question.object) {
-    const suffix = question.objectLabel.split(" ").pop();
-    $("build").replaceChildren(question.base + "  +  " + suffix + "  =  ?");
-  }
+  $("object").textContent = question.object ? "+ object pronoun" : "";
   $("practice").hidden = !question.practice;
   $("english").textContent = question.english;
   $("sentence").replaceChildren(question.before, el("span", { class: "blank", id: "blank" }, "\u00a0"), question.after);
