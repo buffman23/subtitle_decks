@@ -7,7 +7,7 @@ window.TERMS = [
  { id: "fi3l", group: "words", ar: "فِعْل", name: "fiʿl", en: "verb", explain: "Also the word used for the three letters ف ع ل that patterns are written with." },
  { id: "ism", group: "words", ar: "اِسْم", name: "ism", en: "noun", explain: "Covers nouns, adjectives, participles and masdars: anything that isn't a verb or a particle." },
  { id: "harf", group: "words", ar: "حَرْف", name: "ḥarf", en: "particle / letter", explain: "A letter of the alphabet, or a small word like فِي, مِن, لِـ (plural حُروف)." },
- { id: "jidr", group: "words", ar: "جَذْر", name: "jidhr / gizr", en: "root", explain: "The (usually three) consonants a family of words is built on: ك ت ب." },
+ { id: "jidr", group: "words", ar: "جِذْر", name: "jidhr / gizr", en: "root", explain: "The (usually three) consonants a family of words is built on: ك ت ب." },
  { id: "wazn", group: "words", ar: "وَزْن", name: "wazn", en: "pattern (wazn)", explain: "The template of vowels and extra letters a root is poured into, written with ف ع ل: مَفْعَل." },
  { id: "masdar", group: "derived", ar: "مَصْدَر", name: "maṣdar", en: "verbal noun", explain: "The noun naming the action of a verb, like English \"-ing\": كِتابة \"writing\", تَدْريس \"teaching\". Literally \"source\"." },
  // --- tense
