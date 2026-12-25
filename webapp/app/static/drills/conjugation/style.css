@@ -107,6 +107,7 @@ form { display: flex; gap: 8px; }
 .b4 { background: color-mix(in srgb, var(--accent) 50%, transparent); }
 .b5 { background: color-mix(in srgb, var(--accent) 65%, transparent); }
 .legend { font-size: 0.85rem; color: var(--muted); }
-#kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 14px; }
+#kinds, #polarity { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 14px; }
+.pill.negative { border-color: var(--accent); color: var(--accent); }
 .pill.object { background: var(--accent); color: var(--accent-ink, #fff); border-color: var(--accent); }
 .grid.objects th { font-size: 0.8rem; }

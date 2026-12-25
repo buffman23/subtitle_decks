@@ -37,6 +37,16 @@ folder under `app/static/drills/` and add it to `DRILLS` in that file.
   visible again, and pushes 1.5 s after each answer. Its badge in the header shows "✓ Synced", "Sign in to
   sync" or "Offline".
 
+## Negation in the conjugation drill
+
+- A verb's `negative.conj[tense][person]` and `negative.objects[tense][person][object]` hold its forms negated with
+  ما…ش. Only the cells someone filled in are there.
+- A sentence with `negative: true` asks for one of those forms. Its progress key ends in `|not`.
+- The page's Affirmative / Negative / Both chips send `polarity` to `engine.js`.
+
+`engine.js` is a port of the MCP project's scheduler: change both together, and deploy the site before adding data
+of a new kind, because an older `engine.js` would check negative sentences against the affirmative forms.
+
 ## API tokens and the conjugation drill's MCP server
 
 The conjugation drill's verbs and sentences are added by Claude through its MCP server (the separate

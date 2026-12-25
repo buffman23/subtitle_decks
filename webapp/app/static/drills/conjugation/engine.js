@@ -47,9 +47,11 @@
     var a = vowelsOf(answer), f = vowelsOf(form);
     return a.some(function (v, i) { var fv = f[i] === undefined ? "" : f[i]; return v !== "" && fv !== "" && fv !== v; });
   }
+  // ما joined to its verb: ما خدتش and ماخدتش are the same answer.
+  function answerKey(text) { return normalize(text).replace(/^ما /, "ما"); }
   function check(answer, forms) {
-    var key = normalize(answer);
-    var same = key === "" ? [] : forms.filter(function (f) { return normalize(f) === key; });
+    var key = answerKey(answer);
+    var same = key === "" ? [] : forms.filter(function (f) { return answerKey(f) === key; });
     var correct = same.some(function (f) { return !vowelClash(answer, f); });
     return { correct: correct, vowelsWrong: same.length > 0 && !correct };
   }
@@ -57,29 +59,37 @@
   // ------------------------------------------------------------------ data helpers (src/store.ts)
   function cellKey(verbId, tense, person) { return verbId + "|" + tense + "|" + person; }
   function objectKey(verbId, tense, person, object) { return cellKey(verbId, tense, person) + "|" + object; }
-  function objectForms(verb, tense, person, object) {
-    var f = verb.objects && verb.objects[tense] && verb.objects[tense][person] && verb.objects[tense][person][object];
+  function objectForms(verb, tense, person, object, negative) {
+    var all = negative ? verb.negative && verb.negative.objects : verb.objects;
+    var f = all && all[tense] && all[tense][person] && all[tense][person][object];
     return f && f.length ? f : undefined;
   }
-  function sentenceAnswer(verb, s) { return s.object ? objectForms(verb, s.tense, s.person, s.object) || [] : verb.conj[s.tense][s.person]; }
-  function sentenceKey(s) { return s.object ? objectKey(s.verbId, s.tense, s.person, s.object) : cellKey(s.verbId, s.tense, s.person); }
+  /** The forms with no object. A negated (ما…ش) cell that isn't filled in gives []. */
+  function plainForms(verb, tense, person, negative) {
+    if (!negative) return verb.conj[tense][person];
+    var c = verb.negative && verb.negative.conj;
+    return (c && c[tense] && c[tense][person]) || [];
+  }
+  function sentenceAnswer(verb, s) { return s.object ? objectForms(verb, s.tense, s.person, s.object, s.negative) || [] : plainForms(verb, s.tense, s.person, s.negative); }
+  function sentenceKey(s) { return (s.object ? objectKey(s.verbId, s.tense, s.person, s.object) : cellKey(s.verbId, s.tense, s.person)) + (s.negative ? "|not" : ""); }
   function fresh() { return { box: 0, due: 0, seen: 0, correct: 0 }; }
   function missingCells(data, verb) {
     var have = {};
-    data.sentences.forEach(function (s) { if (s.verbId === verb.id && !s.object) have[s.tense + "|" + s.person] = 1; });
+    data.sentences.forEach(function (s) { if (s.verbId === verb.id && !s.object && !s.negative) have[s.tense + "|" + s.person] = 1; });
     var n = 0;
     TENSES.forEach(function (t) { PERSONS.forEach(function (p) { if (!have[t + "|" + p]) n++; }); });
     return n;
   }
 
   // ------------------------------------------------------------------ scheduler (src/scheduler.ts)
-  function cells(data, verbIds, kind) {
+  function cells(data, verbIds, kind, polarity) {
     var verbs = verbIds && verbIds.length ? data.verbs.filter(function (v) { return verbIds.indexOf(v.id) >= 0; }) : data.verbs;
     var byKey = new Map();
     verbs.forEach(function (verb) {
       data.sentences.forEach(function (s) {
         if (s.verbId !== verb.id) return;
         if ((kind === "plain" && s.object) || (kind === "objects" && !s.object)) return;
+        if ((polarity === "affirmative" && s.negative) || (polarity === "negative" && !s.negative)) return;
         if (sentenceAnswer(verb, s).length === 0) return;
         var key = sentenceKey(s);
         var cell = byKey.get(key) || { verb: verb, sentences: [], progress: data.progress[key] || fresh() };
@@ -92,8 +102,8 @@
   function accuracy(p) { return p.seen === 0 ? 0 : p.correct / p.seen; }
   function pick(items, random) { return items[Math.floor(random() * items.length)]; }
 
-  function nextQuestion(data, verbIds, now, random, avoid, kind) {
-    var all = cells(data, verbIds, kind || "all");
+  function nextQuestion(data, verbIds, now, random, avoid, kind, polarity) {
+    var all = cells(data, verbIds, kind || "all", polarity || "all");
     if (!all.length) return null;
     var due = all.filter(function (c) { return c.progress.due <= now; });
     var pool, practice = false;
@@ -122,7 +132,9 @@
     if (!sentence) throw new Error("That sentence was removed. Press Next.");
     var verb = data.verbs.find(function (v) { return v.id === sentence.verbId; });
     if (!verb) throw new Error("That verb was removed. Press Next.");
-    var table = verb.conj[sentence.tense];
+    var negative = !!sentence.negative;
+    var table = {};
+    PERSONS.forEach(function (p) { table[p] = plainForms(verb, sentence.tense, p, negative); });
     var accepted = sentenceAnswer(verb, sentence);
     var r = check(answer, accepted);
     var key = sentenceKey(sentence);
@@ -132,11 +144,11 @@
     if (r.correct) { p.correct += 1; p.box = Math.min(MAX_BOX, p.box + 1); p.due = now + INTERVALS[p.box]; }
     else { p.box = 0; p.due = now + RETRY; }
     data.progress[key] = p;
-    var result = { correct: r.correct, vowelsWrong: r.vowelsWrong, expected: accepted[0] || "", accepted: accepted, verb: verb, tense: sentence.tense, person: sentence.person, table: table, box: p.box };
+    var result = { correct: r.correct, vowelsWrong: r.vowelsWrong, expected: accepted[0] || "", accepted: accepted, verb: verb, tense: sentence.tense, person: sentence.person, table: table, negative: negative, box: p.box };
     if (sentence.object) {
       result.object = sentence.object;
       result.objectTable = [];
-      OBJECTS.forEach(function (o) { var f = objectForms(verb, sentence.tense, sentence.person, o); if (f) result.objectTable.push({ object: o, forms: f }); });
+      OBJECTS.forEach(function (o) { var f = objectForms(verb, sentence.tense, sentence.person, o, negative); if (f) result.objectTable.push({ object: o, forms: f }); });
     }
     return result;
   }
@@ -146,7 +158,7 @@
     TENSES.forEach(function (tense) {
       PERSONS.forEach(function (person) {
         var p = data.progress[cellKey(verb.id, tense, person)] || fresh();
-        var n = data.sentences.filter(function (s) { return s.verbId === verb.id && !s.object && s.tense === tense && s.person === person; }).length;
+        var n = data.sentences.filter(function (s) { return s.verbId === verb.id && !s.object && !s.negative && s.tense === tense && s.person === person; }).length;
         out.push({ tense: tense, person: person, form: verb.conj[tense][person][0] || "", box: p.box, seen: p.seen, correct: p.correct, sentences: n, due: n > 0 && p.due <= now });
       });
     });
@@ -159,10 +171,32 @@
         OBJECTS.forEach(function (object) {
           var forms = objectForms(verb, tense, person, object);
           if (!forms) return;
-          var n = data.sentences.filter(function (s) { return s.verbId === verb.id && s.tense === tense && s.person === person && s.object === object; }).length;
+          var n = data.sentences.filter(function (s) { return s.verbId === verb.id && s.tense === tense && s.person === person && s.object === object && !s.negative; }).length;
           if (!n) return;
           var p = data.progress[objectKey(verb.id, tense, person, object)] || fresh();
           out.push({ tense: tense, person: person, object: object, form: forms[0] || "", box: p.box, seen: p.seen, correct: p.correct, sentences: n });
+        });
+      });
+    });
+    return out;
+  }
+
+  /** Every negated form of a verb with its progress; `object` is set on those with an object pronoun. */
+  function negativeStats(data, verb) {
+    var out = [];
+    [[undefined], OBJECTS].forEach(function (objects) {
+      TENSES.forEach(function (tense) {
+        PERSONS.forEach(function (person) {
+          objects.forEach(function (object) {
+            var forms = object ? objectForms(verb, tense, person, object, true) || [] : plainForms(verb, tense, person, true);
+            if (!forms[0]) return;
+            var key = sentenceKey({ verbId: verb.id, tense: tense, person: person, object: object, negative: true });
+            var p = data.progress[key] || fresh();
+            var n = data.sentences.filter(function (s) { return s.negative && sentenceKey(s) === key; }).length;
+            var cell = { tense: tense, person: person, form: forms[0], box: p.box, seen: p.seen, correct: p.correct, sentences: n };
+            if (object) cell.object = object;
+            out.push(cell);
+          });
         });
       });
     });
@@ -187,8 +221,9 @@
         verbs: data.verbs.map(function (v) {
           return {
             id: v.id, lemma: v.lemma, gloss: v.gloss,
-            sentences: data.sentences.filter(function (s) { return s.verbId === v.id && !s.object; }).length,
-            objectSentences: data.sentences.filter(function (s) { return s.verbId === v.id && s.object; }).length,
+            sentences: data.sentences.filter(function (s) { return s.verbId === v.id && !s.object && !s.negative; }).length,
+            objectSentences: data.sentences.filter(function (s) { return s.verbId === v.id && s.object && !s.negative; }).length,
+            negativeSentences: data.sentences.filter(function (s) { return s.verbId === v.id && s.negative; }).length,
             missing: missingCells(data, v),
           };
         }),
@@ -197,7 +232,9 @@
     if (url.pathname === "/api/next") {
       var verbIds = (url.searchParams.get("verbs") || "").split(",").filter(Boolean);
       var k = url.searchParams.get("kind");
-      var q = nextQuestion(data, verbIds, now, random, url.searchParams.get("avoid") || undefined, k === "plain" || k === "objects" ? k : "all");
+      var pol = url.searchParams.get("polarity");
+      var q = nextQuestion(data, verbIds, now, random, url.searchParams.get("avoid") || undefined, k === "plain" || k === "objects" ? k : "all",
+        pol === "affirmative" || pol === "negative" ? pol : "all");
       if (!q) return { question: null };
       var parts = q.sentence.text.split(BLANK);
       var obj = q.sentence.object;
@@ -209,6 +246,7 @@
           verb: { id: q.verb.id, lemma: q.verb.lemma, gloss: q.verb.gloss },
           object: obj || null, objectLabel: obj ? OBJECT_LABELS[obj] : null,
           base: obj ? q.verb.conj[q.sentence.tense][q.sentence.person][0] || "" : null,
+          negative: !!q.sentence.negative,
           practice: q.practice, dueCount: q.dueCount,
         },
       };
@@ -219,7 +257,8 @@
       return {
         correct: r.correct, vowelsWrong: r.vowelsWrong, expected: r.expected, accepted: r.accepted, box: r.box,
         tense: r.tense, tenseLabel: TENSE_LABELS[r.tense], person: r.person,
-        table: PERSONS.map(function (p) { return { person: p, label: PERSON_LABELS[p], forms: r.table[p] }; }),
+        table: PERSONS.map(function (p) { return { person: p, label: PERSON_LABELS[p], forms: r.table[p], affirmative: r.negative ? r.verb.conj[r.tense][p][0] || "" : null }; }),
+        negative: r.negative,
         verb: { lemma: r.verb.lemma, gloss: r.verb.gloss, notes: r.verb.notes },
         object: r.object || null,
         base: r.table[r.person][0] || "",
@@ -228,7 +267,7 @@
     }
     if (url.pathname === "/api/stats") {
       return withLabels({
-        verbs: data.verbs.map(function (v) { return { id: v.id, lemma: v.lemma, gloss: v.gloss, cells: verbStats(data, v, now), objectCells: objectStats(data, v) }; }),
+        verbs: data.verbs.map(function (v) { return { id: v.id, lemma: v.lemma, gloss: v.gloss, cells: verbStats(data, v, now), objectCells: objectStats(data, v), negativeCells: negativeStats(data, v) }; }),
       });
     }
     throw new Error("unknown API path " + url.pathname);
