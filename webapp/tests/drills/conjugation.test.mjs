@@ -69,6 +69,53 @@ describe("the page's API, answered locally", () => {
   });
 });
 
+describe("negation", () => {
+  const withNegatives = () => {
+    const d = data();
+    d.verbs[0].negative = { conj: { past: { howa: ["ماحَبِّش"] } }, objects: { past: { howa: { her: ["ماحَبَّهاش"] } } } };
+    d.sentences.push(
+      { id: "n1", verbId: "v1", tense: "past", person: "howa", negative: true, text: "هُوَّ ___ الفيلْم.", english: "He didn't like the film." },
+      { id: "n2", verbId: "v1", tense: "past", person: "howa", object: "her", negative: true, text: "هُوَّ ___.", english: "He didn't love her." },
+    );
+    return d;
+  };
+  test("polarity picks affirmative, negative or both, and combines with kind", () => {
+    const asked = (query) => {
+      const ids = new Set();
+      for (let i = 0; i < 80; i++) ids.add(E.handle(withNegatives(), "/api/next?" + query, null, 0, Math.random).question.sentenceId);
+      return [...ids].sort();
+    };
+    assert.deepEqual(asked("polarity=negative"), ["n1", "n2"]);
+    assert.deepEqual(asked("polarity=negative&kind=objects"), ["n2"]);
+    assert.deepEqual(asked("polarity=affirmative"), ["s1", "s2", "s3"]);
+    assert.equal(asked("").length, 5);
+  });
+  test("a negated form is checked and recorded on its own; ما may be written with a space", () => {
+    const d = withNegatives();
+    const r = E.handle(d, "/api/answer", { sentenceId: "n1", answer: "ما حبش" }, 1000);
+    assert.equal(r.correct, true);
+    assert.equal(r.negative, true);
+    const row = r.table.find((x) => x.person === "howa");
+    assert.deepEqual(plain(row.forms), ["ماحَبِّش"]);
+    assert.equal(row.affirmative, "حَبّ");
+    assert.equal(d.progress["v1|past|howa|not"].box, 1);
+    assert.equal(d.progress["v1|past|howa"], undefined);
+    assert.equal(E.handle(d, "/api/answer", { sentenceId: "n1", answer: "حب" }, 1000).correct, false);
+    const o = E.handle(d, "/api/answer", { sentenceId: "n2", answer: "ماحبهاش" }, 1000);
+    assert.equal(o.correct, true);
+    assert.deepEqual(plain(o.objectTable.map((x) => x.forms[0])), ["ماحَبَّهاش"]);
+    assert.equal(d.progress["v1|past|howa|her|not"].box, 1);
+  });
+  test("negatives are counted and listed apart from the affirmative forms", () => {
+    const d = withNegatives();
+    const v = E.handle(d, "/api/verbs").verbs[0];
+    assert.deepEqual([v.sentences, v.objectSentences, v.negativeSentences, v.missing], [2, 1, 2, 22]);
+    const s = E.handle(d, "/api/stats").verbs[0];
+    assert.equal(s.objectCells.length, 1);
+    assert.deepEqual(plain(s.negativeCells.map((c) => [c.form, c.sentences])), [["ماحَبِّش", 1], ["ماحَبَّهاش", 1]]);
+  });
+});
+
 describe("merging progress from two devices", () => {
   test("the record answered more often wins; new items are kept from both", () => {
     const phone = { progress: { a: { box: 3, due: 5, seen: 6, correct: 5 }, b: { box: 1, due: 1, seen: 1, correct: 1 } } };

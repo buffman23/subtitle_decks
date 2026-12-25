@@ -61,6 +61,7 @@ async function loadContent() {
 
 let selected = new Set(JSON.parse(localStorage.getItem("drill.verbs") || "[]"));
 let kind = localStorage.getItem("drill.kind") || "all"; // plain | objects | all
+let polarity = localStorage.getItem("drill.polarity") || "all"; // affirmative | negative | all
 let current = null; // the question on screen
 let answered = false;
 let lastSentence = "";
@@ -87,6 +88,7 @@ async function loadVerbs() {
       saveSelection();
     });
     if (v.objectSentences) chip.title += ` · ${v.objectSentences} with objects`;
+    if (v.negativeSentences) chip.title += ` · ${v.negativeSentences} negative`;
     box.append(chip);
   }
 }
@@ -102,11 +104,12 @@ function saveSelection() {
 async function next() {
   answered = false;
   const verbs = [...selected].join(",");
-  const { question } = await api(`/api/next?verbs=${encodeURIComponent(verbs)}&avoid=${encodeURIComponent(lastSentence)}&kind=${kind}`);
+  const { question } = await api(`/api/next?verbs=${encodeURIComponent(verbs)}&avoid=${encodeURIComponent(lastSentence)}&kind=${kind}&polarity=${polarity}`);
   current = question;
   $("empty").hidden = !!question;
   $("empty-signin").hidden = !!question || signedIn !== false;
-  $("empty-objects").hidden = !!question || kind !== "objects";
+  $("empty-objects").hidden = !!question || kind !== "objects" || polarity === "negative";
+  $("empty-negative").hidden = !!question || polarity !== "negative";
   $("card").hidden = !question;
   if (!question) return;
 
@@ -118,6 +121,7 @@ async function next() {
   // to work out from the sentence.
   $("object").hidden = !question.object;
   $("object").textContent = question.object ? "+ object pronoun" : "";
+  $("negative").hidden = !question.negative;
   $("practice").hidden = !question.practice;
   $("english").textContent = question.english;
   $("sentence").replaceChildren(question.before, el("span", { class: "blank", id: "blank" }, "\u00a0"), question.after);
@@ -168,7 +172,7 @@ async function check(event) {
     const who = r.table.find((row) => row.person === r.person);
     table.replaceChildren(el("caption", { class: "muted" },
       el("span", { lang: "ar", dir: "rtl" }, `${r.base} (${who ? who.label : ""})`),
-      el("span", { lang: "en", dir: "ltr" }, ` · ${r.tenseLabel} · + object`)));
+      el("span", { lang: "en", dir: "ltr" }, ` · ${r.tenseLabel}${r.negative ? " · negative" : ""} · + object`)));
     for (const row of r.objectTable) {
       const tr = el("tr", { class: row.object === r.object ? "asked" + (r.correct ? "" : " missed") : "" },
         el("td", { class: "who", lang: "en", dir: "ltr" }, row.label), el("td", {}, row.forms[0]));
@@ -179,11 +183,13 @@ async function check(event) {
     $("next").focus();
     return;
   }
-  table.replaceChildren(el("caption", { class: "muted" }, `${r.verb.lemma} · ${r.tenseLabel}`));
+  table.replaceChildren(el("caption", { class: "muted" }, `${r.verb.lemma} · ${r.tenseLabel}${r.negative ? " · negative" : ""}`));
   for (const row of r.table) {
     // Only the main form: variants are accepted as answers but would clutter the table you memorize from.
-    const formCell = el("td", {}, row.forms[0]);
+    const formCell = el("td", {}, row.forms[0] || "–");
     const tr = el("tr", { class: row.person === r.person ? "asked" + (r.correct ? "" : " missed") : "" }, el("td", { class: "who" }, row.label), formCell);
+    // Next to a negated form, the form it's made from.
+    if (r.negative) tr.append(el("td", { class: "who" }, row.affirmative));
     table.append(tr);
   }
   $("notes").textContent = r.verb.notes || "";
@@ -231,6 +237,45 @@ function buildKeyboard() {
 }
 
 // ---------------------------------------------------------------- progress grid
+/** One table of plain forms: a row per tense, a column per person. */
+function plainGrid(cells, persons, tenses) {
+  const grid = el("table", { class: "grid", dir: "rtl", lang: "ar" });
+  const head = el("tr", {}, el("th", {}, ""));
+  for (const p of persons) head.append(el("th", {}, p.label));
+  grid.append(head);
+  for (const t of tenses) {
+    const tr = el("tr", {}, el("th", { lang: "en", dir: "ltr" }, t.label));
+    for (const p of persons) tr.append(gridCell(cells.find((x) => x.tense === t.id && x.person === p.id)));
+    grid.append(tr);
+  }
+  return grid;
+}
+
+/** Forms with objects: one row per tense × person that has any, one column per object drilled. */
+function objectGrid(cells, persons, tenses, objects) {
+  const used = objects.filter((o) => cells.some((c) => c.object === o.id));
+  const grid = el("table", { class: "grid objects", dir: "rtl", lang: "ar" });
+  const head = el("tr", {}, el("th", {}, ""));
+  for (const o of used) head.append(el("th", { lang: "en", dir: "ltr" }, o.label));
+  grid.append(head);
+  for (const t of tenses)
+    for (const p of persons) {
+      const row = cells.filter((c) => c.tense === t.id && c.person === p.id);
+      if (!row.length) continue;
+      const tr = el("tr", {}, el("th", {}, `${p.label} · `, el("span", { lang: "en", dir: "ltr" }, t.label)));
+      for (const o of used) tr.append(gridCell(row.find((x) => x.object === o.id)));
+      grid.append(tr);
+    }
+  return grid;
+}
+
+function gridCell(c) {
+  if (!c) return el("td", { class: "nosentence" }, "");
+  const td = el("td", { class: `b${c.box}` + (c.sentences ? "" : " nosentence"), title: `${c.sentences} sentence(s)` }, c.form);
+  td.append(el("small", {}, c.seen ? `${c.correct}/${c.seen}` : "–"));
+  return td;
+}
+
 async function showStats() {
   const { verbs, persons, tenses, objects } = await api("/api/stats");
   const view = $("stats");
@@ -239,50 +284,28 @@ async function showStats() {
   if (!shown.length) view.append(el("p", { class: "muted" }, "No verbs yet."));
   for (const v of shown) {
     view.append(el("h2", { lang: "ar" }, `${v.lemma} `), el("p", { class: "muted" }, v.gloss));
-    const grid = el("table", { class: "grid", dir: "rtl", lang: "ar" });
-    const head = el("tr", {}, el("th", {}, ""));
-    for (const p of persons) head.append(el("th", {}, p.label));
-    grid.append(head);
-    for (const t of tenses) {
-      const tr = el("tr", {}, el("th", { lang: "en", dir: "ltr" }, t.label));
-      for (const p of persons) {
-        const c = v.cells.find((x) => x.tense === t.id && x.person === p.id);
-        const td = el("td", { class: `b${c.box}` + (c.sentences ? "" : " nosentence"), title: `${c.sentences} sentence(s)` }, c.form);
-        td.append(el("small", {}, c.seen ? `${c.correct}/${c.seen}` : "–"));
-        tr.append(td);
-      }
-      grid.append(tr);
-    }
-    view.append(grid);
-    if (v.objectCells.length) {
-      // Forms with objects: one row per tense × person that has any, one column per object drilled.
-      const used = objects.filter((o) => v.objectCells.some((c) => c.object === o.id));
-      const og = el("table", { class: "grid objects", dir: "rtl", lang: "ar" });
-      const oh = el("tr", {}, el("th", {}, ""));
-      for (const o of used) oh.append(el("th", { lang: "en", dir: "ltr" }, o.label));
-      og.append(oh);
-      for (const t of tenses)
-        for (const p of persons) {
-          const row = v.objectCells.filter((c) => c.tense === t.id && c.person === p.id);
-          if (!row.length) continue;
-          const tr = el("tr", {}, el("th", {}, `${p.label} · `, el("span", { lang: "en", dir: "ltr" }, t.label)));
-          for (const o of used) {
-            const c = row.find((x) => x.object === o.id);
-            if (!c) { tr.append(el("td", { class: "nosentence" }, "")); continue; }
-            const td = el("td", { class: `b${c.box}` }, c.form);
-            td.append(el("small", {}, c.seen ? `${c.correct}/${c.seen}` : "–"));
-            tr.append(td);
-          }
-          og.append(tr);
-        }
-      view.append(el("p", { class: "muted" }, "With object pronouns"), og);
-    }
+    view.append(plainGrid(v.cells, persons, tenses));
+    if (v.objectCells.length) view.append(el("p", { class: "muted" }, "With object pronouns"), objectGrid(v.objectCells, persons, tenses, objects));
+    const negated = v.negativeCells.filter((c) => !c.object);
+    const negatedObjects = v.negativeCells.filter((c) => c.object);
+    if (negated.length) view.append(el("p", { class: "muted" }, "Negative (ما…ش)"), plainGrid(negated, persons, tenses));
+    if (negatedObjects.length)
+      view.append(el("p", { class: "muted" }, "Negative (ما…ش) with object pronouns"), objectGrid(negatedObjects, persons, tenses, objects));
   }
 }
 
-// ---------------------------------------------------------------- plain / objects / both
+// ---------------------------------------------------------------- plain / objects / both, affirmative / negative / both
 function showKinds() {
   for (const c of document.querySelectorAll("#kinds .chip")) c.classList.toggle("on", c.dataset.kind === kind);
+  for (const c of document.querySelectorAll("#polarity .chip")) c.classList.toggle("on", c.dataset.polarity === polarity);
+}
+for (const c of document.querySelectorAll("#polarity .chip")) {
+  c.addEventListener("click", () => {
+    polarity = c.dataset.polarity;
+    localStorage.setItem("drill.polarity", polarity);
+    showKinds();
+    if (!$("drill").hidden) next().catch(showError);
+  });
 }
 for (const c of document.querySelectorAll("#kinds .chip")) {
   c.addEventListener("click", () => {

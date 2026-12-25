@@ -23,6 +23,11 @@
     <button class="chip" data-kind="objects">With objects (ـها، ـلي…)</button>
     <button class="chip" data-kind="all">Both</button>
   </section>
+  <section id="polarity" aria-label="Affirmative or negative">
+    <button class="chip" data-polarity="affirmative">Affirmative</button>
+    <button class="chip" data-polarity="negative">Negative (ما…ش)</button>
+    <button class="chip" data-polarity="all">Both</button>
+  </section>
 
   <main id="drill" class="view">
     <div id="empty" hidden>
@@ -30,6 +35,7 @@
       <p id="empty-signin" hidden><a href="/auth/google?next=/drills/conjugation/">Sign in with Google</a> to drill the verbs and sentences saved to your account.</p>
       <p class="muted">Ask Claude to add a verb and some fill-in-the-blank sentences, for example: “add جه to the conjugation drill”.</p>
       <p id="empty-objects" class="muted" hidden>None of these verbs has sentences with object pronouns yet. Ask Claude, for example: “add object practice for حَبّ”.</p>
+      <p id="empty-negative" class="muted" hidden>None of these verbs has negative sentences here yet. Ask Claude, for example: “add negation drills for خَد”.</p>
     </div>
 
     <article id="card" hidden>
@@ -39,6 +45,7 @@
         <span id="tense" class="pill"></span>
         <span id="person" class="pill person" lang="ar" dir="rtl"></span>
         <span id="object" class="pill object" hidden></span>
+        <span id="negative" class="pill negative" hidden>negative ما…ش</span>
         <span id="practice" class="pill practice" hidden>extra practice</span>
       </div>
       <p id="english" class="english"></p>
