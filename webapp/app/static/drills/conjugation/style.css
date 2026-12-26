@@ -74,12 +74,19 @@ form { display: flex; gap: 8px; }
   border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-width: 0;
 }
 #keyboard { display: grid; gap: 4px; margin-top: 10px; }
+/* Keys share the row's width (up to 2.3em each), so a 12-key row fits a phone held upright. */
 .krow { display: flex; gap: 4px; justify-content: center; }
 .key {
-  font-family: var(--ar); font-size: 1.3rem; min-width: 2.3em; padding: 6px 4px;
+  font-family: var(--ar); font-size: 1.3rem; flex: 1 1 0; min-width: 0; max-width: 2.3em; padding: 6px 0;
   background: var(--bg); color: var(--ink); border: 1px solid var(--line);
 }
-.key.wide { min-width: 6em; font-family: "Segoe UI", sans-serif; font-size: 0.9rem; }
+.key.wide { flex: 0 1 8em; max-width: 8em; font-family: "Segoe UI", sans-serif; font-size: 0.9rem; }
+@media (max-width: 480px) {
+  body { padding: 10px; }
+  article { padding: 14px 10px; }
+  .krow { gap: 3px; }
+  .key { font-size: 1.15rem; padding: 8px 0; border-radius: 6px; }
+}
 
 #feedback { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
 #verdict { font-size: 1.1rem; margin: 0 0 10px; }
