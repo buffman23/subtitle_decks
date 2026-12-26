@@ -204,6 +204,25 @@ const ROWS = [
   ["ئ", "ء", "ؤ", "ر", "ى", "ة", "و", "ز", "ظ", "أ", "إ", "آ"],
   ["َ", "ِ", "ُ", "ّ", "ْ"],
 ];
+// A key press leaves the focus (and the caret) in the answer box.
+const keepFocus = (e) => e.preventDefault();
+
+/**
+ * Show or hide the on-screen keyboard. While it's showing, the answer box gets inputmode="none", so focusing it
+ * (tapping it, or after each question) doesn't also bring up the phone's own keyboard. The choice is remembered.
+ */
+function setKeyboard(open) {
+  const input = $("answer");
+  $("keyboard").hidden = !open;
+  $("kbd-toggle").classList.toggle("on", open);
+  $("kbd-toggle").setAttribute("aria-pressed", String(open));
+  input.inputMode = open ? "none" : "text";
+  localStorage.setItem("drill.keyboard", open ? "1" : "0");
+  // A phone keyboard that's already up only goes away (or, on closing, comes up) when the box is refocused.
+  if (document.activeElement === input) input.blur();
+  if (!input.disabled) input.focus();
+}
+
 function buildKeyboard() {
   const kb = $("keyboard");
   const type = (text) => {
@@ -217,15 +236,16 @@ function buildKeyboard() {
   };
   for (const row of ROWS) {
     const r = el("div", { class: "krow" });
-    for (const key of row) r.append(el("button", { type: "button", class: "key", onclick: () => type(key) }, key.length === 1 && /[\u064B-\u0652]/.test(key) ? "ـ" + key : key));
+    for (const key of row) r.append(el("button", { type: "button", class: "key", onmousedown: keepFocus, onclick: () => type(key) }, key.length === 1 && /[\u064B-\u0652]/.test(key) ? "ـ" + key : key));
     kb.append(r);
   }
   const last = el("div", { class: "krow" });
   last.append(
-    el("button", { type: "button", class: "key wide", onclick: () => type(" ") }, "space"),
+    el("button", { type: "button", class: "key wide", onmousedown: keepFocus, onclick: () => type(" ") }, "space"),
     el("button", {
       type: "button",
       class: "key wide",
+      onmousedown: keepFocus,
       onclick: () => {
         const input = $("answer");
         input.value = input.value.slice(0, -1);
@@ -330,10 +350,7 @@ for (const tab of document.querySelectorAll(".tab")) {
 }
 $("answer-form").addEventListener("submit", (e) => check(e).catch(showError));
 $("next").addEventListener("click", () => next().catch(showError));
-$("kbd-toggle").addEventListener("click", () => {
-  $("keyboard").hidden = !$("keyboard").hidden;
-  $("answer").focus();
-});
+$("kbd-toggle").addEventListener("click", () => setKeyboard($("keyboard").hidden));
 document.addEventListener("keydown", (e) => {
   // A focused button already acts on Enter itself (the Next button has focus after checking).
   if (e.key === "Enter" && answered && !$("drill").hidden && e.target.tagName !== "BUTTON") {
@@ -346,6 +363,7 @@ function showError(error) {
 }
 
 buildKeyboard();
+setKeyboard(localStorage.getItem("drill.keyboard") === "1");
 // Show what's cached at once, then whatever the site has (new verbs Claude added since).
 loadVerbs().then(next).catch(showError);
 loadContent()
