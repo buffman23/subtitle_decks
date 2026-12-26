@@ -33,7 +33,7 @@ chmod 600 .env
 echo "[deploy] using existing .env"
 
 # --- domain is required (Caddy needs it for the TLS cert) ---
-DOMAIN=$(grep -E '^DOMAIN=' .env | cut -d= -f2- | tr -d "\"'" | xargs || true)
+DOMAIN=$(grep -E '^DOMAIN=' .env | cut -d= -f2- | tr -d "\"'\r" | xargs || true)
 if [ -z "${DOMAIN:-}" ]; then
   echo "[deploy] ERROR: DOMAIN not set in .env (needed for HTTPS)." >&2
   echo "[deploy] Add a line like 'DOMAIN=example.com' to .env and re-run." >&2
@@ -192,7 +192,12 @@ sudo chmod -R a+rX "$MAINT_DIR"
 sudo chown root:caddy "$CF_CERT" "$CF_KEY"
 sudo chmod 640 "$CF_CERT" "$CF_KEY"
 
+# Other sites on this box (e.g. the jp_portfolio repo) drop their own site blocks in
+# /etc/caddy/sites/. Import them so rewriting this file doesn't take those sites down.
+sudo mkdir -p /etc/caddy/sites
 sudo tee /etc/caddy/Caddyfile >/dev/null <<EOF
+import /etc/caddy/sites/*.caddy
+
 $DOMAIN, www.$DOMAIN {
     tls $CF_CERT $CF_KEY
 
@@ -219,10 +224,14 @@ $DOMAIN, www.$DOMAIN {
     }
 
     # Shown automatically whenever the app is unreachable (e.g. during a deploy).
+    # Served as 503, not the proxy's 502: Cloudflare replaces origin 502 bodies
+    # with its own bare "error code: 502" page, hiding this status page.
     handle_errors {
         root * $MAINT_DIR
         rewrite * /index.html
-        file_server
+        file_server {
+            status 503
+        }
         header Cache-Control "no-store"
         header Retry-After "20"
     }
