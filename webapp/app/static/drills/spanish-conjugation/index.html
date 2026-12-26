@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spanish conjugation drill</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../drills.css">
+  <meta name="theme-color" content="#b5452b">
+</head>
+<body>
+  <header>
+    <h1><a class="home-link" href="/drills" aria-label="All drills">‹ Drills</a>Spanish conjugation</h1>
+    <nav>
+      <button class="tab active" data-view="drill">Drill</button>
+      <button class="tab" data-view="stats">Progress</button>
+    </nav>
+  </header>
+
+  <details id="settings">
+    <summary>Verbs &amp; settings <span id="settings-summary" class="muted"></span></summary>
+    <section id="verbs" aria-label="Verbs to drill"></section>
+    <section class="chips" aria-label="Tense">
+      <button class="chip" data-tense="present">Present</button>
+      <button class="chip" data-tense="preterite">Preterite (past)</button>
+      <button class="chip" data-tense="all">Both</button>
+    </section>
+    <section class="chips" aria-label="Options">
+      <button class="chip toggle" id="opt-vosotros" title="vosotros (you all) is used in Spain; Latin America uses ustedes">Include vosotros</button>
+      <button class="chip toggle" id="opt-forgiving" title="Accept an answer typed with no accents at all, with a reminder">Forgive missing accents</button>
+    </section>
+  </details>
+
+  <main id="drill" class="view">
+    <div id="empty" hidden>
+      <p>No sentences for these verbs and tense. Pick other verbs, or choose “Both” tenses.</p>
+    </div>
+
+    <article id="card" hidden>
+      <div class="meta">
+        <span id="verb-lemma" class="lemma" lang="es"></span>
+        <span id="verb-gloss" class="muted"></span>
+        <span id="tense" class="pill"></span>
+        <span id="person" class="pill person" lang="es"></span>
+        <span id="reflexive" class="pill reflexive" hidden>+ pronoun (me, te, se…)</span>
+        <span id="kind" class="pill kind" hidden></span>
+      </div>
+      <p id="english" class="english"></p>
+      <p id="sentence" class="sentence" lang="es"></p>
+
+      <form id="answer-form" autocomplete="off">
+        <input id="answer" lang="es" placeholder="type the verb" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off">
+        <button type="submit" id="check">Check</button>
+      </form>
+      <div id="accents" aria-label="Accented letters"></div>
+
+      <div id="feedback" hidden>
+        <p id="verdict"></p>
+        <table id="table" lang="es"></table>
+        <p id="notes" class="muted"></p>
+        <button id="next" type="button">Next ⏎</button>
+      </div>
+    </article>
+    <p id="status" class="muted"></p>
+  </main>
+
+  <main id="stats" class="view" hidden></main>
+
+  <script src="data.js"></script>
+  <script src="engine.js"></script>
+  <script src="../sync.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
