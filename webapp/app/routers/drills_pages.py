@@ -19,14 +19,22 @@ router = APIRouter(tags=["drills"])
 DRILLS_DIR = os.path.join("app", "static", "drills")
 DRILLS = {
     "patterns": {
+        "language": "Arabic",
         "title": "فعل pattern drill",
         "text": "Learn the فعل patterns (awzan) of verbs and nouns: type a pattern from its meaning, pick the "
         "meaning of a pattern, match words from one root, and learn the grammar terms.",
     },
     "conjugation": {
+        "language": "Arabic",
         "title": "Conjugation drill",
         "text": "Fill in Egyptian Arabic verbs in sentences: past, present and bi-present, for every person, "
         "with object and indirect-object suffixes.",
+    },
+    "spanish-conjugation": {
+        "language": "Spanish",
+        "title": "Spanish conjugation drill",
+        "text": "Fill in Spanish verbs in everyday sentences, starting from zero: the 24 most-used verbs in the "
+        "present tense, then the preterite. New forms come in a few at a time.",
     },
 }
 _LINK = re.compile(r'(?P<attr>src|href)="(?P<path>[^":?#]+\.(?:js|css|webmanifest|png|svg))"')
