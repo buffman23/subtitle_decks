@@ -175,10 +175,30 @@ function check(event) {
   $("next").focus();
 }
 
-// ---------------------------------------------------------------- accent buttons
+// ---------------------------------------------------------------- accent buttons and keyboard shortcuts
+const IS_MAC = /Mac|iPhone|iPad/.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent);
+// Mac: a dead key, then the letter. Windows: hold Alt and type the code on the number pad (Num Lock on).
+const SHORTCUTS = IS_MAC
+  ? { á: ["⌥ Option", "e", "a"], é: ["⌥ Option", "e", "e"], í: ["⌥ Option", "e", "i"], ó: ["⌥ Option", "e", "o"], ú: ["⌥ Option", "e", "u"], ñ: ["⌥ Option", "n", "n"], ü: ["⌥ Option", "u", "u"] }
+  : { á: "0225", é: "0233", í: "0237", ó: "0243", ú: "0250", ñ: "0241", ü: "0252" };
+const shortcutText = (ch) => IS_MAC ? `Option+${SHORTCUTS[ch][1]}, then ${SHORTCUTS[ch][2]}` : `Alt+${SHORTCUTS[ch]} (number pad)`;
+function showShortcuts() {
+  const kbd = (text) => el("kbd", {}, text);
+  const table = $("shortcut-table");
+  for (const [ch, keys] of Object.entries(SHORTCUTS)) {
+    const how = IS_MAC
+      ? el("td", {}, kbd(keys[0]), " + ", kbd(keys[1]), ", then ", kbd(keys[2]))
+      : el("td", {}, "hold ", kbd("Alt"), " and type ", kbd(keys), " on the number pad");
+    table.append(el("tr", {}, el("td", { lang: "es" }, ch), how));
+  }
+  $("shortcut-tip").textContent = IS_MAC
+    ? "Press Option with the first key, let go, then type the letter. For capitals, hold Shift on the letter (Option+e, then Shift+a = Á)."
+    : "Num Lock must be on; laptops without a number pad can use the buttons above. Tip: the “United States-International” keyboard in Windows settings lets you type ' then a for á, and ~ then n for ñ.";
+}
+
 for (const ch of ["á", "é", "í", "ó", "ú", "ñ", "ü"]) {
   $("accents").append(el("button", {
-    type: "button", class: "key", "aria-label": "type " + ch,
+    type: "button", class: "key", "aria-label": "type " + ch, title: shortcutText(ch),
     // Keep focus (and the phone's keyboard) in the input.
     onmousedown: (e) => e.preventDefault(),
     onclick: () => {
@@ -244,6 +264,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+showShortcuts();
 showSettings();
 guard(next)();
 loadContent().then((changedContent) => { if (changedContent) { showSettings(); if (!current || answered) next(); } }).catch(() => {});
