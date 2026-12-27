@@ -42,6 +42,12 @@ DRILLS = {
         "text": "Fill in the right pronoun in everyday sentences: subject, direct and indirect object, se lo, "
         "reflexive, possessive, after a preposition, attached (dámelo) and demonstratives.",
     },
+    "spanish-numbers": {
+        "language": "Spanish",
+        "title": "Spanish numbers drill",
+        "text": "Write numbers in Spanish words, read them back, and type the numbers you hear: 0 to millions, "
+        "years, ordinals, and forms like veintiún años and doscientas personas.",
+    },
 }
 _LINK = re.compile(r'(?P<attr>src|href)="(?P<path>[^":?#]+\.(?:js|css|webmanifest|png|svg))"')
 
