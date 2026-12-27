@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spanish numbers drill</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../drills.css">
+  <meta name="theme-color" content="#f2c230">
+</head>
+<body>
+  <header>
+    <h1><a class="home-link" href="/drills" aria-label="All drills">‹ Drills</a>Spanish numbers drill</h1>
+    <nav>
+      <button class="tab active" data-view="write">Write it</button>
+      <button class="tab" data-view="read">Read it</button>
+      <button class="tab" data-view="listen">Listen</button>
+      <button class="tab" data-view="reference">Reference</button>
+      <button class="tab" data-view="progress">Progress</button>
+    </nav>
+  </header>
+
+  <section id="filter" aria-label="Which numbers">
+    <button class="chip" id="chip-all" type="button">All</button>
+    <span id="chips"></span>
+  </section>
+
+  <main id="drill" class="view">
+    <article>
+      <div class="meta"><span id="q-level" class="pill"></span><span id="q-retry" class="pill practice" hidden>again</span></div>
+      <p id="q-instr" class="instr"></p>
+      <p id="q-prompt" class="prompt"></p>
+      <p id="q-sentence" class="sentence" lang="es" hidden></p>
+      <p id="q-hint" class="hint" hidden></p>
+      <p id="q-english" class="english" hidden></p>
+      <button type="button" id="q-play" class="play" hidden>▶ Play</button>
+      <p id="q-novoice" class="muted" hidden>This browser has no Spanish voice, so Listen can't play numbers here. Try another browser, or add a Spanish voice in your phone's text-to-speech settings.</p>
+      <form id="q-form" autocomplete="off">
+        <input id="q-answer" spellcheck="false" autocomplete="off" autocapitalize="off">
+        <button type="submit" id="q-check">Check</button>
+      </form>
+      <div id="accents" aria-label="Accented letters"></div>
+      <div id="q-feedback" class="feedback" hidden>
+        <p id="q-verdict"></p>
+        <p id="q-full" class="full" lang="es"></p>
+        <p id="q-note" class="note" hidden></p>
+        <div class="actions">
+          <button type="button" id="q-hear" class="secondary">🔊 Hear it</button>
+          <button type="button" id="q-next">Next ⏎</button>
+        </div>
+      </div>
+    </article>
+    <p id="q-status" class="muted"></p>
+  </main>
+
+  <main id="reference" class="view" hidden></main>
+
+  <main id="progress" class="view" hidden>
+    <p class="muted">Right / answered, for each kind of number in each drill. Missed numbers come back a few questions later.</p>
+    <table id="p-table" class="ptable"></table>
+    <button type="button" id="reset" class="secondary">Reset progress</button>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="core.js"></script>
+  <script src="../sync.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
