@@ -36,6 +36,12 @@ DRILLS = {
         "text": "Fill in Spanish verbs in everyday sentences, starting from zero: the 24 most-used verbs in the "
         "present tense, then the preterite. New forms come in a few at a time.",
     },
+    "spanish-pronouns": {
+        "language": "Spanish",
+        "title": "Spanish pronoun drill",
+        "text": "Fill in the right pronoun in everyday sentences: subject, direct and indirect object, se lo, "
+        "reflexive, possessive, after a preposition, attached (dámelo) and demonstratives.",
+    },
 }
 _LINK = re.compile(r'(?P<attr>src|href)="(?P<path>[^":?#]+\.(?:js|css|webmanifest|png|svg))"')
 
