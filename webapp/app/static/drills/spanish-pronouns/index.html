@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spanish pronoun drill</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../drills.css">
+  <meta name="theme-color" content="#b5532c">
+</head>
+<body>
+  <header>
+    <h1><a class="home-link" href="/drills" aria-label="All drills">‹ Drills</a>Spanish pronoun drill</h1>
+    <nav>
+      <button class="tab active" data-view="drill">Drill</button>
+      <button class="tab" data-view="reference">Reference</button>
+      <button class="tab" data-view="progress">Progress</button>
+    </nav>
+  </header>
+
+  <section id="filter" aria-label="Which pronouns">
+    <button class="chip" id="chip-all" type="button">All</button>
+    <span id="chips"></span>
+    <label class="vos"><input type="checkbox" id="vos"> Include vosotros (Spain)</label>
+  </section>
+
+  <main id="drill" class="view">
+    <article>
+      <div class="meta"><span id="d-cat" class="pill"></span><span id="d-practice" class="pill practice" hidden>extra practice</span></div>
+      <p id="d-sentence" class="sentence" lang="es"></p>
+      <p id="d-hint" class="hint"></p>
+      <p id="d-english" class="english"></p>
+      <form id="d-form" autocomplete="off">
+        <input id="d-answer" lang="es" placeholder="Type the pronoun…" spellcheck="false" autocomplete="off" autocapitalize="off">
+        <button type="submit" id="d-check">Check</button>
+      </form>
+      <div id="accents" aria-label="Accented letters"></div>
+      <div id="d-feedback" class="feedback" hidden>
+        <p id="d-verdict"></p>
+        <p id="d-full" class="full" lang="es"></p>
+        <p id="d-note" class="note" hidden></p>
+        <details id="d-rule-box"><summary>Rule</summary><p id="d-rule"></p></details>
+        <button type="button" id="d-next">Next ⏎</button>
+      </div>
+    </article>
+    <p id="d-status" class="muted"></p>
+  </main>
+
+  <main id="reference" class="view" hidden></main>
+
+  <main id="progress" class="view" hidden>
+    <p class="muted">Darker = remembered longer (average box 0–5). Numbers are right / seen.</p>
+    <table id="p-cats" class="ptable"></table>
+    <h2>Sentences to work on</h2>
+    <p class="muted">Every sentence you've missed at least once, worst first.</p>
+    <table id="p-weak" class="ptable"></table>
+    <button type="button" id="reset" class="secondary">Reset progress</button>
+  </main>
+
+  <script src="items.js"></script>
+  <script src="core.js"></script>
+  <script src="../sync.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
